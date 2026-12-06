@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3 uid="//uid://main"]
+
+[ext_resource type="Script" path="res://Scripts/InputManager.gd" id="1_input_manager"]
+[ext_resource type="Script" path="res://Scripts/DriftScoring.gd" id="2_drift_scoring"]
+[ext_resource type="Script" path="res://Scripts/GameController.gd" id="3_game_controller"]
+
+[node name="Main" type="Node"]
+script = ExtResource("3_game_controller")
+
+[node name="DebugLabel" type="Label" parent="."]
+layout_mode = 3
+anchors_preset = 9
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 400.0
+offset_bottom = 100.0
+text = "DriftRush M0 - Foundation\nNo gameplay scene yet.\nRun on Android to verify build."
+horizontal_alignment = 0
+vertical_alignment = 0
+mouse_filter = 0

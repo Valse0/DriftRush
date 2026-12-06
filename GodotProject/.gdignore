@@ -1,0 +1,19 @@
+# Godot import ignore
+# Bu dosya Godot'un bu klasörü import etmesini engeller
+# Proje kökünde kalmalı
+
+# Build outputs
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

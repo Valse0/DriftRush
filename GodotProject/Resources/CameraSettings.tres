@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CameraSettings" load_steps=2 format=3 uid="//uid://camera_settings"]
+
+[ext_resource type="Script" path="res://Scripts/CameraSettings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+follow_distance = 12.0
+follow_height = 5.5
+follow_offset_side = 0.0
+position_damping = 8.0
+rotation_damping = 6.0
+height_damping = 10.0
+look_ahead_distance = 8.0
+look_ahead_damping = 4.0
+look_ahead_max_angle = 25.0
+fov = 70.0
+fov_speed_factor = 0.15
+collision_check = true
+collision_radius = 0.5
+collision_layers = 1
+shake_intensity = 0.3
+shake_decay = 15.0

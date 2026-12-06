@@ -6,15 +6,69 @@ config_version=5
 [application]
 
 config/name="DriftRush"
+config/icon="res://Assets/UI/icon.svg"
+run/main_scene="res://Scenes/Main.tscn"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/resizable=true
 window/handheld/orientation=1
-window/stretch/mode="canvas_items"
+window/stretch/mode="viewport"
+window/stretch/aspect="keep_width"
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+rendering/quality/depth/prepass/enable=true
+rendering/quality/shadows/atlas_size=2048
+rendering/limits/rendering/max_renderable_lights=8
+rendering/limits/rendering/max_renderable_elements=512
+rendering/environment/defaults/default_clear_color=Color(0.1, 0.1, 0.12, 1)
+rendering/threads/thread_model=1
+
+[physics]
+
+physics/common/physics_ticks_per_second=60
+physics/3d/default_gravity=9.8
+
+[input]
+
+; Touch steering will be handled via InputManager autoload
+; Keyboard fallback for desktop testing
+input_map/steer_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey, "keycode": 37, "physical_keycode": 37), Object(InputEventKey, "keycode": 65, "physical_keycode": 65)]
+}
+input_map/steer_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey, "keycode": 39, "physical_keycode": 39), Object(InputEventKey, "keycode": 68, "physical_keycode": 68)]
+}
+input_map/restart={
+"deadzone": 0.5,
+"events": [Object(InputEventKey, "keycode": 82, "physical_keycode": 82)]
+}
+
+[autoload]
+
+InputManager="res://Scripts/InputManager.gd"
+DriftScoring="res://Scripts/DriftScoring.gd"
+GameController="res://Scripts/GameController.gd"
+
+[editor]
+
+interface/editor/primary_dock_filesystem_default_path="res://"
+interface/editor/show_autoload_warnings=true
+
+[debug]
+
+settings/stdout/print_fps=true
+settings/profiler/max_functions=2048
+
+[export]
+
+export/format/android/export_filter="all_resources"
+export/format/android/export_filter_include="*.png,*.jpg,*.webp,*.ogg,*.mp3,*.wav,*.tres,*.tscn,*.gd,*.glb,*.gltf,*.obj,*.mtl"
+export/format/android/force_32bits=false
