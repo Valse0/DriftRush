@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="VehicleHandling" load_steps=2 format=3 uid="//uid://vehicle_handling"]
+[gd_resource type="Resource" script_class="VehicleHandling" load_steps=3 format=3 uid="//uid://vehicle_handling"]
 
 [ext_resource type="Script" path="res://Scripts/VehicleHandling.gd" id="1"]
+[ext_resource type="Resource" path="res://Resources/GripCurve.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -10,34 +11,15 @@ brake_force = 6000.0
 max_speed = 60.0
 drag_coefficient = 0.32
 downforce_coefficient = 0.15
-
-# Grip curve: speed -> lateral grip multiplier
-# 0.0 = no grip, 1.0 = full grip
-grip_curve = {
-"points": [
-[0.0, 1.0],
-[10.0, 1.0],
-[20.0, 0.85],
-[30.0, 0.65],
-[40.0, 0.45],
-[50.0, 0.3],
-[60.0, 0.2]
-]
-}
-
-# Drift thresholds
-drift_initiation_angle = 12.0  # degrees slip angle to start drift
+grip_curve = ExtResource("2")
+drift_initiation_angle = 12.0
 drift_sustain_min_angle = 15.0
 drift_sustain_max_angle = 55.0
-drift_recovery_rate = 3.5  # degrees per second recovery assist
-
-# Wheel settings (rear-wheel drive)
+drift_recovery_rate = 3.5
 front_grip_multiplier = 1.0
 rear_grip_multiplier = 0.85
-steering_lock = 40.0  # degrees
-steering_speed = 180.0  # degrees per second
-
-# Suspension (visual only for now)
+steering_lock = 40.0
+steering_speed = 180.0
 suspension_travel = 0.15
 suspension_stiffness = 35.0
 suspension_damping = 4.5

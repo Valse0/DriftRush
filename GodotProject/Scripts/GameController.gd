@@ -15,8 +15,8 @@ var _is_running: bool = false
 
 func _ready() -> void:
 	# InputManager'dan restart sinyalini dinle
-	if InputManager.has_singleton("InputManager"):
-		InputManager.get_singleton("InputManager").restart_requested.connect(_on_restart_requested)
+	if Engine.has_singleton("InputManager"):
+		Engine.get_singleton("InputManager").restart_requested.connect(_on_restart_requested)
 
 func _on_restart_requested() -> void:
 	request_restart()
@@ -31,8 +31,8 @@ func request_restart() -> void:
 	if _is_running:
 		_is_running = false
 		# DriftScoring reset
-		if DriftScoring.has_singleton("DriftScoring"):
-			DriftScoring.get_singleton("DriftScoring").reset_all()
+		if Engine.has_singleton("DriftScoring"):
+			Engine.get_singleton("DriftScoring").reset_all()
 		game_restarted.emit()
 		# Kısa gecikmeyle yeniden başlat (scene reload için)
 		await get_tree().create_timer(0.1).timeout
