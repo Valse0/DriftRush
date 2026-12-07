@@ -165,9 +165,12 @@ jobs:
           set -euo pipefail
           APK_DIR="$PROJECT_PATH/build/android"
           APK_PATH="$APK_DIR/DriftRush.apk"
+          GODOT_OUTPUT_PATH="build/android/DriftRush.apk"
           mkdir -p "$APK_DIR"
+          test -d "$APK_DIR"
           echo "Starting Godot headless Android export..."
-          godot --headless --verbose --path "$PROJECT_PATH" --export-debug "$EXPORT_NAME" "$APK_PATH" 2>&1 | tee "$RUNNER_TEMP/godot-android-export.log"
+          # Godot resolves relative export paths from the project directory, not the runner workspace.
+          godot --headless --verbose --path "$PROJECT_PATH" --export-debug "$EXPORT_NAME" "$GODOT_OUTPUT_PATH" 2>&1 | tee "$RUNNER_TEMP/godot-android-export.log"
           test -s "$APK_PATH"
           echo "APK created: $APK_PATH"
           du -h "$APK_PATH"
