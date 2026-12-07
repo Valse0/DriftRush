@@ -31,15 +31,8 @@ func generate_track() -> void:
 	add_child(mesh_instance)
 	
 	# Collision - track surface (drivable area) - matches visual geometry
-	var track_col = StaticBody3D.new()
-	var track_shape = CollisionShape3D.new()
-	var track_mesh = _create_track_collision_mesh()
-	track_shape.shape = track_mesh
-	track_col.add_child(track_shape)
-	track_col.global_position = Vector3(0, -0.25, 0)
-	track_col.collision_layer = 1
-	track_col.collision_mask = 1
-	add_child(track_col)
+	var track_collision = _create_track_collision_mesh()
+	add_child(track_collision)
 	
 	# Boundary walls - sol ve sağ (matching track curves)
 	_create_boundary_walls()
@@ -48,160 +41,96 @@ func generate_track() -> void:
 	_create_start_finish_line()
 
 func _create_track_surface() -> ArrayMesh:
-	var arrays = []
+	# Build a continuous rounded-rectangle ribbon from a sampled centerline.
+	# The previous mesh offset the bottom/top straights along the travel axis,
+	# producing degenerate triangles and back-facing sections on mobile.
+	var centerline = PackedVector3Array()
+	var half_length = track_length * 0.5
+	var radius = corner_radius
+	var straight_segments = 32
+	var curve_segments = 16
+
+	# Bottom straight: left to right
+	for i in range(straight_segments):
+		var t = float(i) / straight_segments
+		centerline.append(Vector3(lerp(-radius, radius, t), 0.0, -half_length))
+
+	# Bottom-right curve
+	for i in range(curve_segments):
+		var angle = lerp(-PI / 2.0, 0.0, float(i) / curve_segments)
+		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, -half_length + sin(angle) * radius))
+
+	# Right straight
+	for i in range(straight_segments):
+		var t = float(i) / straight_segments
+		centerline.append(Vector3(radius, 0.0, lerp(-half_length, half_length, t)))
+
+	# Top-right curve
+	for i in range(curve_segments):
+		var angle = lerp(0.0, PI / 2.0, float(i) / curve_segments)
+		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, half_length + sin(angle) * radius))
+
+	# Top straight: right to left
+	for i in range(straight_segments):
+		var t = float(i) / straight_segments
+		centerline.append(Vector3(lerp(radius, -radius, t), 0.0, half_length))
+
+	# Top-left curve
+	for i in range(curve_segments):
+		var angle = lerp(PI / 2.0, PI, float(i) / curve_segments)
+		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, half_length + sin(angle) * radius))
+
+	# Left straight
+	for i in range(straight_segments):
+		var t = float(i) / straight_segments
+		centerline.append(Vector3(-radius, 0.0, lerp(half_length, -half_length, t)))
+
+	# Bottom-left curve
+	for i in range(curve_segments):
+		var angle = lerp(PI, 3.0 * PI / 2.0, float(i) / curve_segments)
+		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, -half_length + sin(angle) * radius))
+
 	var vertices = PackedVector3Array()
 	var uvs = PackedVector2Array()
 	var normals = PackedVector3Array()
 	var indices = PackedInt32Array()
-	
-	# Basit oval pist: 2 düz + 2 yarım daire
-	var segments = 64
-	var half_length = track_length * 0.5
-	var radius = corner_radius
-	var seg_per_section = float(segments) / 4.0
-	
-	# Sol straight (bottom) - sol köşeden sağ köşeye
-	for i in range(int(seg_per_section) + 1):
-		var t = float(i) / seg_per_section
-		var x = lerp(-radius, radius, t)
-		var z = -half_length
-		# Left edge
-		vertices.append(Vector3(x - track_width * 0.5, 0, z))
-		uvs.append(Vector2(0, t * 0.25))
+	var point_count = centerline.size()
+	var half_width = track_width * 0.5
+
+	for i in range(point_count):
+		var previous = centerline[(i - 1 + point_count) % point_count]
+		var next = centerline[(i + 1) % point_count]
+		var tangent = (next - previous).normalized()
+		var side = Vector3(-tangent.z, 0.0, tangent.x).normalized()
+		vertices.append(centerline[i] - side * half_width)
+		vertices.append(centerline[i] + side * half_width)
+		var u = float(i) / point_count
+		uvs.append(Vector2(0.0, u * 8.0))
+		uvs.append(Vector2(1.0, u * 8.0))
 		normals.append(Vector3.UP)
-		# Right edge
-		vertices.append(Vector3(x + track_width * 0.5, 0, z))
-		uvs.append(Vector2(1, t * 0.25))
 		normals.append(Vector3.UP)
-	
-	# Sağ köşe (bottom-right quarter circle)
-	for i in range(int(seg_per_section) + 1):
-		var weight = float(i) / seg_per_section
-		var angle = lerp(-PI/2, 0.0, weight)
-		var cx = radius
-		var cz = -half_length
-		var dx = cos(angle) * radius
-		var dz = sin(angle) * radius
-		var x = cx + dx
-		var z = cz + dz
-		# Inner edge
-		vertices.append(Vector3(x - track_width * 0.5 * cos(angle), 0, z - track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(0, 0.25 + float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-		# Outer edge
-		vertices.append(Vector3(x + track_width * 0.5 * cos(angle), 0, z + track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(1, 0.25 + float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sağ straight (right side)
-	for i in range(int(seg_per_section) + 1):
-		var t = float(i) / seg_per_section
-		var z = lerp(-half_length, half_length, t)
-		var x = radius
-		# Inner edge
-		vertices.append(Vector3(x - track_width * 0.5, 0, z))
-		uvs.append(Vector2(0, 0.5 + t * 0.25))
-		normals.append(Vector3.UP)
-		# Outer edge
-		vertices.append(Vector3(x + track_width * 0.5, 0, z))
-		uvs.append(Vector2(1, 0.5 + t * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sol üst köşe (top-right quarter circle)
-	for i in range(int(seg_per_section) + 1):
-		var weight = float(i) / seg_per_section
-		var angle = lerp(0.0, PI/2, weight)
-		var cx = radius
-		var cz = half_length
-		var dx = cos(angle) * radius
-		var dz = sin(angle) * radius
-		var x = cx + dx
-		var z = cz + dz
-		vertices.append(Vector3(x - track_width * 0.5 * cos(angle), 0, z - track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(0, 0.75 + float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-		vertices.append(Vector3(x + track_width * 0.5 * cos(angle), 0, z + track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(1, 0.75 + float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sol straight (top) - right to left
-	for i in range(int(seg_per_section) + 1):
-		var t = float(i) / seg_per_section
-		var x = lerp(radius, -radius, t)
-		var z = half_length
-		vertices.append(Vector3(x - track_width * 0.5, 0, z))
-		uvs.append(Vector2(0, 1.0 - t * 0.25))
-		normals.append(Vector3.UP)
-		vertices.append(Vector3(x + track_width * 0.5, 0, z))
-		uvs.append(Vector2(1, 1.0 - t * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sol üst köşe (top-left quarter circle)
-	for i in range(int(seg_per_section) + 1):
-		var weight = float(i) / seg_per_section
-		var angle = lerp(PI/2, PI, weight)
-		var cx = -radius
-		var cz = half_length
-		var dx = cos(angle) * radius
-		var dz = sin(angle) * radius
-		var x = cx + dx
-		var z = cz + dz
-		vertices.append(Vector3(x - track_width * 0.5 * cos(angle), 0, z - track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(0, 1.0 - float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-		vertices.append(Vector3(x + track_width * 0.5 * cos(angle), 0, z + track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(1, 1.0 - float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sol straight (left side)
-	for i in range(int(seg_per_section) + 1):
-		var t = float(i) / seg_per_section
-		var z = lerp(half_length, -half_length, t)
-		var x = -radius
-		vertices.append(Vector3(x - track_width * 0.5, 0, z))
-		uvs.append(Vector2(0, 1.0 - t * 0.25))
-		normals.append(Vector3.UP)
-		vertices.append(Vector3(x + track_width * 0.5, 0, z))
-		uvs.append(Vector2(1, 1.0 - t * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Sol alt köşe (bottom-left quarter circle)
-	for i in range(int(seg_per_section) + 1):
-		var weight = float(i) / seg_per_section
-		var angle = lerp(PI, 3*PI/2, weight)
-		var cx = -radius
-		var cz = -half_length
-		var dx = cos(angle) * radius
-		var dz = sin(angle) * radius
-		var x = cx + dx
-		var z = cz + dz
-		vertices.append(Vector3(x - track_width * 0.5 * cos(angle), 0, z - track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(0, 1.0 - float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-		vertices.append(Vector3(x + track_width * 0.5 * cos(angle), 0, z + track_width * 0.5 * sin(angle)))
-		uvs.append(Vector2(1, 1.0 - float(i) / seg_per_section * 0.25))
-		normals.append(Vector3.UP)
-	
-	# Indices - triangle strip style
-	var vert_count = vertices.size()
-	for i in range(0, vert_count - 2, 2):
-		# Quad as two triangles
-		indices.append(i)
-		indices.append(i + 1)
-		indices.append(i + 2)
-		indices.append(i + 1)
-		indices.append(i + 3)
-		indices.append(i + 2)
-	
+
+	for i in range(point_count):
+		var next_index = (i + 1) % point_count
+		var current = i * 2
+		var following = next_index * 2
+		# Winding is counter-clockwise when viewed from above, so normals face +Y.
+		indices.append(current)
+		indices.append(current + 1)
+		indices.append(following)
+		indices.append(current + 1)
+		indices.append(following + 1)
+		indices.append(following)
+
+	var arrays = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
-	
+
 	var mesh = ArrayMesh.new()
-	# PRIMITIVES_TRIANGLES = 0
-	mesh.add_surface_from_arrays(0, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
 func _create_track_collision_mesh() -> StaticBody3D:
