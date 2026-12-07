@@ -55,20 +55,20 @@ func _create_track_surface() -> ArrayMesh:
 		var t = float(i) / straight_segments
 		centerline.append(Vector3(lerp(-radius, radius, t), 0.0, -half_length))
 
-	# Bottom-right curve
+	# Bottom-right curve: smoothly turns from the bottom straight into the right side.
 	for i in range(curve_segments):
 		var angle = lerp(-PI / 2.0, 0.0, float(i) / curve_segments)
-		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, -half_length + sin(angle) * radius))
+		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, -half_length + radius + sin(angle) * radius))
 
 	# Right straight
 	for i in range(straight_segments):
 		var t = float(i) / straight_segments
-		centerline.append(Vector3(radius, 0.0, lerp(-half_length, half_length, t)))
+		centerline.append(Vector3(radius * 2.0, 0.0, lerp(-half_length + radius, half_length - radius, t)))
 
 	# Top-right curve
 	for i in range(curve_segments):
 		var angle = lerp(0.0, PI / 2.0, float(i) / curve_segments)
-		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, half_length + sin(angle) * radius))
+		centerline.append(Vector3(radius + cos(angle) * radius, 0.0, half_length - radius + sin(angle) * radius))
 
 	# Top straight: right to left
 	for i in range(straight_segments):
@@ -78,17 +78,17 @@ func _create_track_surface() -> ArrayMesh:
 	# Top-left curve
 	for i in range(curve_segments):
 		var angle = lerp(PI / 2.0, PI, float(i) / curve_segments)
-		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, half_length + sin(angle) * radius))
+		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, half_length - radius + sin(angle) * radius))
 
 	# Left straight
 	for i in range(straight_segments):
 		var t = float(i) / straight_segments
-		centerline.append(Vector3(-radius, 0.0, lerp(half_length, -half_length, t)))
+		centerline.append(Vector3(-radius * 2.0, 0.0, lerp(half_length - radius, -half_length + radius, t)))
 
 	# Bottom-left curve
 	for i in range(curve_segments):
 		var angle = lerp(PI, 3.0 * PI / 2.0, float(i) / curve_segments)
-		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, -half_length + sin(angle) * radius))
+		centerline.append(Vector3(-radius + cos(angle) * radius, 0.0, -half_length + radius + sin(angle) * radius))
 
 	var vertices = PackedVector3Array()
 	var uvs = PackedVector2Array()
