@@ -134,6 +134,11 @@ jobs:
           # Copy to Godot user data directory where the export preset expects it
           mkdir -p ~/.local/share/godot/app_userdata/DriftRush
           cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
+          # Also copy to user data directory for user:// resolution
+          mkdir -p ~/.local/share/godot/app_userdata/DriftRush
+          cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
+          # Verify keystore exists
+          ls -la ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
 
       - name: Verify Project Structure
         run: |
