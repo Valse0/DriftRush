@@ -131,9 +131,9 @@ jobs:
             -storepass android \
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
-          # Copy to Godot user data directory where user:// resolves to
-          mkdir -p ~/.local/share/godot
-          cp ~/.android/debug.keystore ~/.local/share/godot/debug.keystore
+          # Copy to Godot user data directory where the export preset expects it
+          mkdir -p ~/.local/share/godot/app_userdata/DriftRush
+          cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
 
       - name: Verify Project Structure
         run: |
