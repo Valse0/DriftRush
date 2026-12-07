@@ -85,14 +85,34 @@ jobs:
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           if [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk ] || [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk ]; then
+            echo "Downloading export templates..."
             cd /tmp
-            wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-            unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+            wget -q --show-progress https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+            # Check if file was downloaded
+            if [ ! -f Godot_v4.3-stable_export_templates.tpz ]; then
+              echo "ERROR: Failed to download export templates"
+              exit 1
+            fi
+            echo "Extracting templates..."
+            # Try unzip first (for .tpz which might be .zip)
+            unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable 2>/dev/null || {
+              # Try tar if unzip fails
+              tar -xzf Godot_v4.3-stable_export_templates.tpz -C ~/.local/share/godot/export_templates/4.3.stable 2>/dev/null || {
+                echo "ERROR: Failed to extract export templates"
+                exit 1
+              }
+            }
           else
             echo "Export templates already present"
           fi
           # Verify templates exist
+          echo "Verifying export templates..."
           ls -la ~/.local/share/godot/export_templates/4.3.stable/
+          if [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk ] || [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk ]; then
+            echo "ERROR: Export templates missing after extraction!"
+            exit 1
+          fi
+          echo "Export templates verified successfully"
 
       - name: Generate Debug Keystore
         run: |
