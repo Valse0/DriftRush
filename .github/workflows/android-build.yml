@@ -178,13 +178,16 @@ jobs:
           # Check keystore exists
           ls -la ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
           # Try export with verbose output and explicit settings
-          # Run with error capture to file
+          echo "Starting export..."
           godot --headless --verbose \
             --export-debug "Android" build/android/DriftRush.apk \
             --export-with-debug-symbols \
             --export-with-dedicated-server false \
-            --export-as-zip=false 2>&1 || {
-            echo "Export failed, checking for detailed error..."
+            --export-as-zip=false 2>&1
+          EXPORT_EXIT_CODE=$?
+          echo "Export exit code: $EXPORT_EXIT_CODE"
+          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
+            echo "Export failed with exit code $EXPORT_EXIT_CODE"
             echo "--- Keystore check ---"
             ls -la ~/.local/share/godot/app_userdata/DriftRush/
             echo "--- Export templates check ---"
@@ -192,7 +195,7 @@ jobs:
             echo "--- Project files ---"
             ls -la Scenes/ Resources/ Scripts/
             exit 1
-          }
+          fi
 
       - name: Verify APK
         run: |
