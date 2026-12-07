@@ -19,7 +19,7 @@ jobs:
   build-android:
     name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -40,12 +40,23 @@ jobs:
           ndk-version: r26d
           build-tools: 34.0.0
 
+      - name: Cache Godot and Export Templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/godot
+            /usr/local/bin/godot
+          key: godot-4.3-stable-${{ runner.os }}-${{ hashFiles('GodotProject/export_presets.cfg') }}
+          restore-keys: |
+            godot-4.3-stable-${{ runner.os }}-
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y wget unzip libstdc++6 libx11-6 libxcursor1 libxrandr2 libxi6 libgl1
 
       - name: Download Godot Headless
+        if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           cd /tmp
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
@@ -54,6 +65,7 @@ jobs:
           sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
       - name: Download Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           cd /tmp
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
@@ -72,6 +84,9 @@ jobs:
             -storepass android \
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
+          # Copy to Godot user data directory where user:// resolves to
+          mkdir -p ~/.local/share/godot
+          cp ~/.android/debug.keystore ~/.local/share/godot/debug.keystore
 
       - name: Verify Project Structure
         run: |
