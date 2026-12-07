@@ -14,6 +14,8 @@ env:
   GODOT_VERSION: "4.3"
   PROJECT_PATH: "GodotProject"
   EXPORT_NAME: "Android"
+  ANDROID_API_LEVEL: "34"
+  ANDROID_BUILD_TOOLS: "34.0.0"
 
 jobs:
   build-android:
@@ -30,196 +32,158 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: "17"
 
-      - name: Install Android SDK manually
+      - name: Install Android SDK
+        shell: bash
         run: |
-          # Install Android SDK manually to avoid deprecated tools package
-          ANDROID_SDK_ROOT="/usr/local/lib/android/sdk"
-          sudo mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
-          cd /tmp
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q commandlinetools-linux-11076708_latest.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"
-          sudo mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
-          sudo chmod +x "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          
-          # Accept licenses and install required packages
-          yes | sudo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
-          sudo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+          set -euo pipefail
+          SDK_ROOT="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          cd "$RUNNER_TEMP"
+
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O android-command-line-tools.zip
+          mkdir -p "$SDK_ROOT/cmdline-tools/latest"
+          unzip -q android-command-line-tools.zip -d "$RUNNER_TEMP/android-cmdline"
+          mv "$RUNNER_TEMP/android-cmdline/cmdline-tools/"* "$SDK_ROOT/cmdline-tools/latest/"
+
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
             "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.3.11579264"
-          
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$ANDROID_SDK_ROOT/platform-tools" >> $GITHUB_PATH
+            "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}"
 
-      - name: Cache Godot and Export Templates
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/godot
-            /usr/local/bin/godot
-          key: godot-4.3-stable-${{ runner.os }}-${{ hashFiles('GodotProject/export_presets.cfg') }}
-          restore-keys: |
-            godot-4.3-stable-${{ runner.os }}-
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/build-tools/$ANDROID_BUILD_TOOLS" >> "$GITHUB_PATH"
 
-      - name: Install dependencies
+      - name: Install Linux dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y wget unzip libstdc++6 libx11-6 libxcursor1 libxrandr2 libxi6 libgl1
 
       - name: Download Godot Headless
-        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: bash
         run: |
-          cd /tmp
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -oq godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          sudo install -m 0755 "godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
 
-      - name: Download Export Templates
+      - name: Download and install Godot export templates
+        shell: bash
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          if [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk ] || [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk ]; then
-            echo "Downloading export templates..."
-            cd /tmp
-            wget -q --show-progress https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-            # Check if file was downloaded
-            if [ ! -f Godot_v4.3-stable_export_templates.tpz ]; then
-              echo "ERROR: Failed to download export templates"
-              exit 1
-            fi
-            echo "Extracting templates..."
-            # The .tpz file extracts to a 'templates' subdirectory
-            unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot_templates 2>/dev/null || {
-              tar -xzf Godot_v4.3-stable_export_templates.tpz -C /tmp/godot_templates 2>/dev/null || {
-                echo "ERROR: Failed to extract export templates"
-                exit 1
-              }
-            }
-            # Move from templates subdirectory to the correct location
-            if [ -d /tmp/godot_templates/templates ]; then
-              mv /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
-            else
-              mv /tmp/godot_templates/* ~/.local/share/godot/export_templates/4.3.stable/
-            fi
+          set -euo pipefail
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TEMPLATE_DIR" "$RUNNER_TEMP/godot-templates"
+          cd "$RUNNER_TEMP"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O godot-templates.tpz
+          unzip -oq godot-templates.tpz -d "$RUNNER_TEMP/godot-templates"
+          if [ -d "$RUNNER_TEMP/godot-templates/templates" ]; then
+            cp -a "$RUNNER_TEMP/godot-templates/templates/." "$TEMPLATE_DIR/"
           else
-            echo "Export templates already present"
+            cp -a "$RUNNER_TEMP/godot-templates/." "$TEMPLATE_DIR/"
           fi
-          # Verify templates exist
-          echo "Verifying export templates..."
-          ls -la ~/.local/share/godot/export_templates/4.3.stable/
-          if [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk ] || [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk ]; then
-            echo "ERROR: Export templates missing after extraction!"
-            exit 1
-          fi
-          echo "Export templates verified successfully"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          echo "Godot Android export templates installed:"
+          ls -lh "$TEMPLATE_DIR"/android_*.apk
 
-      - name: Generate Debug Keystore
+      - name: Generate debug keystore
+        shell: bash
         run: |
-          mkdir -p ~/.android
-          keytool -genkey -v \
-            -keystore ~/.android/debug.keystore \
+          set -euo pipefail
+          mkdir -p "$HOME/.android" "$HOME/.local/share/godot/app_userdata/DriftRush"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
             -alias androiddebugkey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass android \
-            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
-          # Copy to Godot user data directory where user:// resolves to
-          mkdir -p ~/.local/share/godot/app_userdata/DriftRush
-          cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
-          # Also create the keystores directory for Editor Settings fallback
-          mkdir -p ~/.local/share/godot/keystores
-          cp ~/.android/debug.keystore ~/.local/share/godot/keystores/debug.keystore
-          # Verify keystore exists
-          ls -la ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
+          cp "$HOME/.android/debug.keystore" "$HOME/.local/share/godot/app_userdata/DriftRush/debug.keystore"
+          test -s "$HOME/.local/share/godot/app_userdata/DriftRush/debug.keystore"
 
-      - name: Verify Project Structure
+      - name: Configure Godot Android SDK paths
+        shell: bash
         run: |
-          ls -la ${{ env.PROJECT_PATH }}/
-          ls -la ${{ env.PROJECT_PATH }}/Scenes/
-          ls -la ${{ env.PROJECT_PATH }}/Scripts/
-          ls -la ${{ env.PROJECT_PATH }}/Resources/
+          set -euo pipefail
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_SDK_ROOT/platform-tools/adb"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
 
-      - name: Configure Editor Settings for Android Export
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/debug_keystore = "$HOME/.local/share/godot/app_userdata/DriftRush/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          export/android/force_system_user = false
+          EOF
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          test -d "$JAVA_HOME/bin"
+          test -d "$ANDROID_SDK_ROOT/platforms/android-$ANDROID_API_LEVEL"
+
+      - name: Verify project structure
+        shell: bash
         run: |
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.3.tres << 'EOF'
-[gd_resource type="EditorSettings" format=3]
+          set -euo pipefail
+          test -f "$PROJECT_PATH/project.godot"
+          test -f "$PROJECT_PATH/export_presets.cfg"
+          test -d "$PROJECT_PATH/Scenes"
+          test -d "$PROJECT_PATH/Scripts"
+          test -d "$PROJECT_PATH/Resources"
+          echo "Project files verified."
+          echo "Android export preset:"
+          grep -n -A8 -B2 'name="Android"' "$PROJECT_PATH/export_presets.cfg"
 
-[resource]
-export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-arm64"
-export/android/android_sdk_path = "/usr/local/lib/android/sdk"
-export/android/debug_keystore = "/home/runner/.local/share/godot/app_userdata/DriftRush/debug.keystore"
-export/android/debug_keystore_user = "androiddebugkey"
-export/android/debug_keystore_pass = "android"
-export/android/force_system_user = false
-export/android/shutdown_adb_on_exit = true
-export/android/one_click_deploy_clear_previous_install = false
-export/android/use_wifi_for_remote_debug = false
-export/android/wifi_remote_debug_host = "localhost"
-EOF
-
-      - name: Verify Godot Project
+      - name: Import and validate Godot project
+        shell: bash
         run: |
-          cd ${{ env.PROJECT_PATH }}
-          godot --headless --quit --check-only
+          set -euo pipefail
+          godot --headless --editor --path "$PROJECT_PATH" --quit
 
-      - name: Export Android APK (Debug)
+      - name: Export Android debug APK
+        shell: bash
         run: |
-          cd ${{ env.PROJECT_PATH }}
-          mkdir -p build/android
-          # Check keystore exists
-          ls -la ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
-          # Try export with verbose output and explicit settings
-          echo "Starting export..."
-          godot --headless --verbose \
-            --export-debug "Android" build/android/DriftRush.apk \
-            --export-with-debug-symbols \
-            --export-with-dedicated-server false \
-            --export-as-zip=false 2>&1
-          EXPORT_EXIT_CODE=$?
-          echo "Export exit code: $EXPORT_EXIT_CODE"
-          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
-            echo "Export failed with exit code $EXPORT_EXIT_CODE"
-            echo "--- Keystore check ---"
-            ls -la ~/.local/share/godot/app_userdata/DriftRush/
-            echo "--- Export templates check ---"
-            ls -la ~/.local/share/godot/export_templates/4.3.stable/
-            echo "--- Project files ---"
-            ls -la Scenes/ Resources/ Scripts/
-            exit 1
-          fi
+          set -euo pipefail
+          APK_DIR="$PROJECT_PATH/build/android"
+          APK_PATH="$APK_DIR/DriftRush.apk"
+          mkdir -p "$APK_DIR"
+          echo "Starting Godot headless Android export..."
+          godot --headless --verbose --path "$PROJECT_PATH" --export-debug "$EXPORT_NAME" "$APK_PATH" 2>&1 | tee "$RUNNER_TEMP/godot-android-export.log"
+          test -s "$APK_PATH"
+          echo "APK created: $APK_PATH"
+          du -h "$APK_PATH"
 
-      - name: Verify APK
+      - name: Verify APK package and signature
+        shell: bash
         run: |
-          APK_PATH="${{ env.PROJECT_PATH }}/build/android/DriftRush.apk"
-          if [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: APK not found at $APK_PATH"
-            exit 1
-          fi
-          echo "APK size: $(du -h $APK_PATH | cut -f1)"
-          unzip -l "$APK_PATH" | head -20
-          # Verify it's a valid APK
-          unzip -p "$APK_PATH" AndroidManifest.xml > /dev/null && echo "Valid APK with AndroidManifest.xml"
+          set -euo pipefail
+          APK_PATH="$PROJECT_PATH/build/android/DriftRush.apk"
+          test -s "$APK_PATH"
+          unzip -t "$APK_PATH" >/dev/null
+          "$ANDROID_SDK_ROOT/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --verbose "$APK_PATH"
+          "$ANDROID_SDK_ROOT/build-tools/$ANDROID_BUILD_TOOLS/aapt" dump badging "$APK_PATH" | head -20
+          sha256sum "$APK_PATH"
 
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DriftRush-Android-Debug
-          path: ${{ env.PROJECT_PATH }}/build/android/DriftRush.apk
+          path: GodotProject/build/android/DriftRush.apk
+          if-no-files-found: error
           retention-days: 30
-
-      - name: Print APK Info
-        run: |
-          APK_PATH="${{ env.PROJECT_PATH }}/build/android/DriftRush.apk"
-          echo "✅ APK built successfully!"
-          echo "📦 Path: $APK_PATH"
-          echo "📏 Size: $(du -h $APK_PATH | cut -f1)"
-          echo "🔍 Verified as valid Android package"
