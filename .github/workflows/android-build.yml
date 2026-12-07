@@ -82,12 +82,17 @@ jobs:
           sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
       - name: Download Export Templates
-        if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
-          cd /tmp
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+          if [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk ] || [ ! -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk ]; then
+            cd /tmp
+            wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+            unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+          else
+            echo "Export templates already present"
+          fi
+          # Verify templates exist
+          ls -la ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Generate Debug Keystore
         run: |
