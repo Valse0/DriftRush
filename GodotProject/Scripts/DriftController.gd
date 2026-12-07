@@ -65,15 +65,17 @@ func _ready() -> void:
 						break
 				car_instance.queue_free()
 	
-	# InputManager singleton bağla
-	if Engine.has_singleton("InputManager"):
-		var im = Engine.get_singleton("InputManager")
+	# InputManager singleton bağla (autoload)
+	var im = get_node_or_null("/root/InputManager")
+	if im:
 		im.steer_changed.connect(_on_steer_changed)
 		im.handbrake_changed.connect(_on_handbrake_changed)
 	
-	# DriftScoring singleton
-	if not drift_scoring and Engine.has_singleton("DriftScoring"):
-		drift_scoring = Engine.get_singleton("DriftScoring")
+	# DriftScoring singleton (autoload)
+	if not drift_scoring:
+		var ds = get_node_or_null("/root/DriftScoring")
+		if ds:
+			drift_scoring = ds
 	
 	# Wheel setup
 	_setup_wheels()
@@ -189,7 +191,9 @@ func _calculate_slip_angle() -> void:
 	var angle = rad_to_deg(acos(dot))
 	
 	# Determine sign from local velocity X (left/right)
-	if local_vel_norm.x < 0:
+	# Positive X = right side = right drift (negative angle convention)
+	# Negative X = left side = left drift (positive angle convention)
+	if local_vel_norm.x > 0:
 		angle = -angle
 	
 	_slip_angle = abs(angle)

@@ -1,0 +1,22 @@
+{
+  "improvements": [
+    {
+      "problem": "Throttle system is binary on/off with no player control - applies full engine_force until max_speed then cuts to 0, creating jerky acceleration and no ability to modulate speed for drift entry",
+      "solution": "Replace _apply_throttle with a proper throttle input (0-1 range from InputManager), apply engine_force proportionally, and add a configurable acceleration curve. Also add brake/reverse input for drift initiation techniques like clutch-kick or feint drift.",
+      "impact": "High - enables player skill expression, smoother speed control for drift entry/exit, enables advanced techniques (brake drifting, power over)",
+      "risk": "Medium - requires InputManager changes, new input bindings, tuning of acceleration curve"
+    },
+    {
+      "problem": "Slip angle calculation uses only forward vs velocity vector, ignoring lateral tire slip and wheel rotation speeds. Returns absolute value losing left/right direction needed for counter-steer feedback and visual effects.",
+      "solution": "Calculate slip angle per-wheel using VehicleWheel3D.get_skidinfo() or wheel rotation speed vs ground speed. Return signed slip angle. Add rear-wheel-only slip calculation for more accurate drift detection. Use this for drift scoring and counter-steer assist.",
+      "impact": "High - more realistic drift physics, enables counter-steer mechanics, better scoring accuracy, enables tire smoke/particle effects synced to actual slip",
+      "risk": "Low - uses existing Godot APIs, minimal behavior change if tuned similarly"
+    },
+    {
+      "problem": "Drift physics applies grip multipliers instantly (0.4x rear grip) causing snap oversteer/understeer transitions. No weight transfer simulation, suspension doesn't affect grip, downforce is a simple speed^2 hack added to friction_slip.",
+      "solution": "Implement weight transfer: calculate lateral/longitudinal load transfer from acceleration, adjust per-wheel friction_slip based on dynamic load. Add suspension compression feedback to grip. Smooth drift assist activation with lerp over 0.2-0.3s. Separate downforce as vertical load increase on wheels rather than friction hack.",
+      "impact": "High - progressive drift entry/exit, car feels 'alive' with weight shift, enables tuneable handling per car, better high-speed stability",
+      "risk": "Medium - requires careful tuning, may change existing drift feel significantly, needs testing at various speeds"
+    }
+  ]
+}

@@ -25,9 +25,10 @@ func _ready() -> void:
 	_drift_state_label = get_node_or_null(drift_state_label_path) as Label
 	_multiplier_label = get_node_or_null(multiplier_label_path) as Label
 	
-	# Singleton references
-	if Engine.has_singleton("DriftScoring"):
-		_drift_scoring = Engine.get_singleton("DriftScoring")
+	# Singleton references (autoload)
+	var ds = get_node_or_null("/root/DriftScoring")
+	if ds:
+		_drift_scoring = ds
 		_drift_scoring.score_changed.connect(_on_score_changed)
 		_drift_scoring.combo_changed.connect(_on_combo_changed)
 		_drift_scoring.drift_state_changed.connect(_on_drift_state_changed)

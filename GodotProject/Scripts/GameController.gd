@@ -14,9 +14,10 @@ var _current_mode: GameMode = GameMode.DRIFT_SCORE
 var _is_running: bool = false
 
 func _ready() -> void:
-	# InputManager'dan restart sinyalini dinle
-	if Engine.has_singleton("InputManager"):
-		Engine.get_singleton("InputManager").restart_requested.connect(_on_restart_requested)
+	# InputManager'dan restart sinyalini dinle (autoload)
+	var im = get_node_or_null("/root/InputManager")
+	if im:
+		im.restart_requested.connect(_on_restart_requested)
 
 func _on_restart_requested() -> void:
 	request_restart()
@@ -30,9 +31,10 @@ func start_game(mode: GameMode = GameMode.DRIFT_SCORE) -> void:
 func request_restart() -> void:
 	if _is_running:
 		_is_running = false
-		# DriftScoring reset
-		if Engine.has_singleton("DriftScoring"):
-			Engine.get_singleton("DriftScoring").reset_all()
+		# DriftScoring reset (autoload)
+		var ds = get_node_or_null("/root/DriftScoring")
+		if ds:
+			ds.reset_all()
 		game_restarted.emit()
 		# Kısa gecikmeyle yeniden başlat (scene reload için)
 		await get_tree().create_timer(0.1).timeout
