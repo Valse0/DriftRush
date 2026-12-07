@@ -1,0 +1,119 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.3"
+  PROJECT_PATH: "GodotProject"
+  EXPORT_NAME: "Android"
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26d
+          build-tools: 34.0.0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip libstdc++6 libx11-6 libxcursor1 libxrandr2 libxi6 libgl1
+
+      - name: Download Godot Headless
+        run: |
+          cd /tmp
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Download Export Templates
+        run: |
+          cd /tmp
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+
+      - name: Generate Debug Keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -v \
+            -keystore ~/.android/debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Verify Project Structure
+        run: |
+          ls -la ${{ env.PROJECT_PATH }}/
+          ls -la ${{ env.PROJECT_PATH }}/Scenes/
+          ls -la ${{ env.PROJECT_PATH }}/Scripts/
+          ls -la ${{ env.PROJECT_PATH }}/Resources/
+
+      - name: Verify Godot Project
+        run: |
+          cd ${{ env.PROJECT_PATH }}
+          godot --headless --quit --check-only
+
+      - name: Export Android APK (Debug)
+        run: |
+          cd ${{ env.PROJECT_PATH }}
+          mkdir -p build/android
+          godot --headless --export-debug "${{ env.EXPORT_NAME }}" build/android/DriftRush.apk
+
+      - name: Verify APK
+        run: |
+          APK_PATH="${{ env.PROJECT_PATH }}/build/android/DriftRush.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: APK not found at $APK_PATH"
+            exit 1
+          fi
+          echo "APK size: $(du -h $APK_PATH | cut -f1)"
+          unzip -l "$APK_PATH" | head -20
+          # Verify it's a valid APK
+          unzip -p "$APK_PATH" AndroidManifest.xml > /dev/null && echo "Valid APK with AndroidManifest.xml"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DriftRush-Android-Debug
+          path: ${{ env.PROJECT_PATH }}/build/android/DriftRush.apk
+          retention-days: 30
+
+      - name: Print APK Info
+        run: |
+          APK_PATH="${{ env.PROJECT_PATH }}/build/android/DriftRush.apk"
+          echo "✅ APK built successfully!"
+          echo "📦 Path: $APK_PATH"
+          echo "📏 Size: $(du -h $APK_PATH | cut -f1)"
+          echo "🔍 Verified as valid Android package"
