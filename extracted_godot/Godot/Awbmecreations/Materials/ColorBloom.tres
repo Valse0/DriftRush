@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://qj8fdammxwlr"]
+
+[ext_resource type="Texture2D" uid="uid://psvjhsqp81cg" path="res://Awbmecreations/Textures/Color.png" id="1_qyc60"]
+
+[resource]
+albedo_texture = ExtResource("1_qyc60")
+emission_enabled = true

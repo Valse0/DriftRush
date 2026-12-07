@@ -7,11 +7,13 @@ class_name InputManager
 
 signal steer_changed(value: float)  # -1.0 (sol) .. 1.0 (sağ)
 signal restart_requested()
+signal handbrake_changed(active: bool)
 
 var _steer_value: float = 0.0
 var _is_touching: bool = false
 var _touch_id: int = -1
 var _screen_center_x: float = 0.0
+var _handbrake_active: bool = false
 
 const DEAD_ZONE: float = 0.08
 const SENSITIVITY: float = 1.0
@@ -37,6 +39,9 @@ func _input(event: InputEvent) -> void:
 				steer_changed.emit(_steer_value)
 			KEY_R:
 				restart_requested.emit()
+			KEY_SPACE:
+				_handbrake_active = true
+				handbrake_changed.emit(true)
 	
 	# Keyboard release
 	if event is InputEventKey and not event.pressed:
@@ -49,6 +54,9 @@ func _input(event: InputEvent) -> void:
 				if _steer_value > 0.0:
 					_steer_value = 0.0
 					steer_changed.emit(_steer_value)
+			KEY_SPACE:
+				_handbrake_active = false
+				handbrake_changed.emit(false)
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:

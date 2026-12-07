@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://dcrbeocjdm73n"]
+
+[ext_resource type="PackedScene" uid="uid://c515q27igd1tx" path="res://Awbmecreations/Prefabs/Hatchback Car_15_prefab.tscn" id="1_4m0cg"]
+[ext_resource type="PackedScene" uid="uid://p7vf2iljpwqq" path="res://Awbmecreations/Prefabs/N_Muscle Car_10_prefab.tscn" id="2_yuo6s"]
+[ext_resource type="PackedScene" uid="uid://cjhdox3sx6e4a" path="res://Awbmecreations/Prefabs/Sport Car_39_prefab.tscn" id="3_1g5mc"]
+[ext_resource type="PackedScene" uid="uid://bj2vws8lqe3yf" path="res://Awbmecreations/Prefabs/Classic Car_9_prefab.tscn" id="4_ktvqk"]
+[ext_resource type="PackedScene" uid="uid://bfqrxpmycvq5y" path="res://Awbmecreations/Prefabs/Police Car N_4_prefab.tscn" id="5_5eqc7"]
+[ext_resource type="PackedScene" uid="uid://b4u4jad03tr8o" path="res://Awbmecreations/Prefabs/N Van_10_prefab.tscn" id="6_1wcch"]
+[ext_resource type="PackedScene" uid="uid://c1v62ja5y6n53" path="res://Awbmecreations/Prefabs/Pick Up_11_prefab.tscn" id="7_sw8j8"]
+[ext_resource type="PackedScene" uid="uid://demhl128iwyp6" path="res://Awbmecreations/Prefabs/Monster Truck_15_prefab.tscn" id="8_ax7kg"]
+[ext_resource type="PackedScene" uid="uid://dm7w4qo3a0ysw" path="res://Awbmecreations/Prefabs/Military Vehicle_3_prefab.tscn" id="9_jhvtj"]
+[ext_resource type="PackedScene" uid="uid://cpptdhougdncf" path="res://Awbmecreations/Prefabs/Air Plane_1_prefab.tscn" id="10_vdq74"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hunn4"]
+albedo_color = Color(0.17, 0.21, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_twws4"]
+size = Vector3(40.291256, 0.2, 26.847076)
+
+[sub_resource type="Environment" id="Environment_xayt1"]
+background_mode = 1
+background_color = Color(0.42, 0.52, 0.67, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.88, 1, 1)
+ambient_light_energy = 0.8
+
+[node name="AllCars_Showcase" type="Node3D" unique_id=760177706]
+
+[node name="Hatchback Car_15_prefab" parent="." unique_id=1814508972 instance=ExtResource("1_4m0cg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0076612, -1.1920929e-07, 2.1430748)
+
+[node name="N_Muscle Car_10_prefab" parent="." unique_id=506502308 instance=ExtResource("2_yuo6s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3575644, -5.066395e-07, 2.261311)
+
+[node name="Sport Car_39_prefab" parent="." unique_id=402539412 instance=ExtResource("3_1g5mc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.811911, 8.940697e-08, 2.27962)
+
+[node name="Classic Car_9_prefab" parent="." unique_id=815193710 instance=ExtResource("4_ktvqk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.291937, 1.4901161e-07, 2.6462696)
+
+[node name="Police Car N_4_prefab" parent="." unique_id=1535888226 instance=ExtResource("5_5eqc7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.859285, 7.748604e-07, 2.5975015)
+
+[node name="N Van_10_prefab" parent="." unique_id=1455427092 instance=ExtResource("6_1wcch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.565681, 2.3841858e-07, 2.6863658)
+
+[node name="Pick Up_11_prefab" parent="." unique_id=1697006148 instance=ExtResource("7_sw8j8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.467018, -0.004009694, 3.2751477)
+
+[node name="Monster Truck_15_prefab" parent="." unique_id=1881833291 instance=ExtResource("8_ax7kg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.997221, -8.940697e-07, 3.2018054)
+
+[node name="Military Vehicle_3_prefab" parent="." unique_id=1849844304 instance=ExtResource("9_jhvtj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6417949, -2.9802322e-07, 11.173798)
+
+[node name="Air Plane_1_prefab" parent="." unique_id=1061784180 instance=ExtResource("10_vdq74")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.919973, 7.4505806e-07, 14.28532)
+
+[node name="Showcase_Ground" type="MeshInstance3D" parent="." unique_id=42447053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.145628, -0.1, 8.423538)
+material_override = SubResource("StandardMaterial3D_hunn4")
+mesh = SubResource("BoxMesh_twws4")
+
+[node name="Showcase_Sun" type="DirectionalLight3D" parent="." unique_id=309616480]
+transform = Transform3D(0.81915206, 0.43938503, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 10.705245, 0)
+shadow_enabled = true
+
+[node name="Showcase_Environment" type="WorldEnvironment" parent="." unique_id=824584483]
+environment = SubResource("Environment_xayt1")
+
+[node name="Showcase_Camera" type="Camera3D" parent="." unique_id=2009772591]
+transform = Transform3D(0.7943578, -0.34865153, 0.4974312, 0, 0.81888396, 0.57395905, -0.6074502, -0.45592883, 0.6504868, 34.834946, 22.718443, 34.171104)
+current = true
+fov = 70.0
+far = 2000.0
