@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bcy4lgaqjks6y"
+path="res://.godot/imported/Track_Standard_Curve_Single_4x4.obj-763048e8e049bb0723c6b03a78a5293c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Track_Standard_Curve_Single_4x4.obj-763048e8e049bb0723c6b03a78a5293c.mesh"]
+
+source_file="res://Assets/Models/Track/Track_Standard_Curve_Single_4x4.obj"
+dest_files=["res://.godot/imported/Track_Standard_Curve_Single_4x4.obj-763048e8e049bb0723c6b03a78a5293c.mesh", "res://.godot/imported/Track_Standard_Curve_Single_4x4.obj-763048e8e049bb0723c6b03a78a5293c.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

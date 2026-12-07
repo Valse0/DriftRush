@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cujhycj0p3nof"
+path="res://.godot/imported/Track_Standard_Straight_Single.obj-9d0f9a32978310ee85248206a53f5963.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Track_Standard_Straight_Single.obj-9d0f9a32978310ee85248206a53f5963.mesh"]
+
+source_file="res://Assets/Models/Track/Track_Standard_Straight_Single.obj"
+dest_files=["res://.godot/imported/Track_Standard_Straight_Single.obj-9d0f9a32978310ee85248206a53f5963.mesh", "res://.godot/imported/Track_Standard_Straight_Single.obj-9d0f9a32978310ee85248206a53f5963.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false
