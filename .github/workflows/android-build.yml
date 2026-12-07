@@ -131,12 +131,12 @@ jobs:
             -storepass android \
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
-          # Copy to Godot user data directory where the export preset expects it
+          # Copy to Godot user data directory where user:// resolves to
           mkdir -p ~/.local/share/godot/app_userdata/DriftRush
           cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
-          # Also copy to user data directory for user:// resolution
-          mkdir -p ~/.local/share/godot/app_userdata/DriftRush
-          cp ~/.android/debug.keystore ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
+          # Also create the keystores directory for Editor Settings fallback
+          mkdir -p ~/.local/share/godot/keystores
+          cp ~/.android/debug.keystore ~/.local/share/godot/keystores/debug.keystore
           # Verify keystore exists
           ls -la ~/.local/share/godot/app_userdata/DriftRush/debug.keystore
 
@@ -146,6 +146,25 @@ jobs:
           ls -la ${{ env.PROJECT_PATH }}/Scenes/
           ls -la ${{ env.PROJECT_PATH }}/Scripts/
           ls -la ${{ env.PROJECT_PATH }}/Resources/
+
+      - name: Configure Editor Settings for Android Export
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.3.tres << 'EOF'
+[gd_resource type="EditorSettings" format=3]
+
+[resource]
+export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-arm64"
+export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+export/android/debug_keystore = "/root/.local/share/godot/app_userdata/DriftRush/debug.keystore"
+export/android/debug_keystore_user = "androiddebugkey"
+export/android/debug_keystore_pass = "android"
+export/android/force_system_user = false
+export/android/shutdown_adb_on_exit = true
+export/android/one_click_deploy_clear_previous_install = false
+export/android/use_wifi_for_remote_debug = false
+export/android/wifi_remote_debug_host = "localhost"
+EOF
 
       - name: Verify Godot Project
         run: |
