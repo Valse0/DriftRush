@@ -55,15 +55,18 @@ func _ready() -> void:
 	if _body_mesh:
 		var car_scene = load("res://Assets/Models/Vehicles/Sport Car_39.glb")
 		if car_scene:
-			# The GLB loads as a PackedScene, instantiate to get the mesh
 			var car_instance = car_scene.instantiate()
 			if car_instance:
-				# Find the MeshInstance3D in the instantiated scene
-				for child in car_instance.get_children():
-					if child is MeshInstance3D and child.mesh:
-						_body_mesh.mesh = child.mesh
-						break
+				var source_mesh = _find_mesh_instance(car_instance)
+				if source_mesh:
+					_body_mesh.mesh = source_mesh.mesh
+					_body_mesh.material_override = source_mesh.material_override
 				car_instance.queue_free()
+		else:
+			push_warning("DriftRush: vehicle GLB could not be loaded; using fallback vehicle mesh.")
+			var fallback = BoxMesh.new()
+			fallback.size = Vector3(1.8, 0.6, 3.8)
+			_body_mesh.mesh = fallback
 	
 	# InputManager singleton bağla (autoload)
 	var im = get_node_or_null("/root/InputManager")
@@ -84,7 +87,19 @@ func _ready() -> void:
 	if _fl_wheel:
 		_suspension_rest_length = _fl_wheel.suspension_travel
 
+func _find_mesh_instance(node: Node) -> MeshInstance3D:
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh:
+			return child
+		var nested = _find_mesh_instance(child)
+		if nested:
+			return nested
+	return null
+
 func _setup_wheels() -> void:
+	if not handling:
+		push_error("DriftRush: VehicleHandling resource is missing.")
+		return
 	var wheels = [_fl_wheel, _fr_wheel, _rl_wheel, _rr_wheel]
 	for wheel in wheels:
 		if wheel:
@@ -144,6 +159,8 @@ func _physics_process(delta: float) -> void:
 		drift_state_changed.emit(int(drift_scoring.get_state()), _slip_angle, _current_speed)
 
 func _apply_throttle(delta: float) -> void:
+	if not handling:
+		return
 	# Engine force scales with speed (torque curve simulation)
 	# At low speed: full force. At max_speed: zero force.
 	var speed_ratio = _current_speed / handling.max_speed
@@ -157,6 +174,8 @@ func _apply_throttle(delta: float) -> void:
 		_rr_wheel.engine_force = engine_force
 
 func _interpolate_steering(delta: float) -> void:
+	if not handling:
+		return
 	# Target steer angle from input
 	_target_steer_angle = _steer_input * handling.steering_lock
 	
@@ -324,6 +343,8 @@ func _on_handbrake_changed(active: bool) -> void:
 # Public API for handbrake
 func set_handbrake(active: bool) -> void:
 	_handbrake_active = active
+	if not handling:
+		return
 	if active and _rl_wheel and _rr_wheel:
 		# Apply strong rear brake for drift initiation
 		_rl_wheel.brake = handling.brake_force * 2.0
