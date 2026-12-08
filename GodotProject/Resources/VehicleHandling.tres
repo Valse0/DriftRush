@@ -22,4 +22,5 @@ steering_lock = 40.0
 steering_speed = 180.0
 suspension_travel = 0.15
 suspension_stiffness = 35.0
-suspension_damping = 4.5
+suspension_damping_compression = 0.3
+suspension_damping_relaxation = 0.5
