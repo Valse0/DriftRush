@@ -214,7 +214,7 @@ func _create_track_collision_mesh() -> StaticBody3D:
 		
 		var segment_body = StaticBody3D.new()
 		segment_body.add_child(box_shape)
-		segment_body.global_position = Vector3(seg_x, -0.25, seg_z)
+		segment_body.position = Vector3(seg_x, -0.25, seg_z)
 		segment_body.rotation.y = segment_angle + PI/2
 		segment_body.collision_layer = 1
 		segment_body.collision_mask = 1
@@ -227,7 +227,7 @@ func _create_track_collision_mesh() -> StaticBody3D:
 	base_shape.shape = base_box
 	var base_body = StaticBody3D.new()
 	base_body.add_child(base_shape)
-	base_body.global_position = Vector3(0, -0.25, 0)
+	base_body.position = Vector3(0, -0.25, 0)
 	base_body.collision_layer = 1
 	base_body.collision_mask = 1
 	collision_body.add_child(base_body)
@@ -293,7 +293,7 @@ func _create_boundary_walls() -> void:
 		
 		var inner_body = StaticBody3D.new()
 		inner_body.add_child(inner_shape)
-		inner_body.global_position = Vector3(inner_x, wall_height * 0.5, inner_z)
+		inner_body.position = Vector3(inner_x, wall_height * 0.5, inner_z)
 		inner_body.rotation.y = segment_angle + PI/2
 		inner_body.collision_layer = 2
 		inner_body.collision_mask = 1
@@ -310,15 +310,15 @@ func _create_boundary_walls() -> void:
 		
 		var outer_body = StaticBody3D.new()
 		outer_body.add_child(outer_shape)
-		outer_body.global_position = Vector3(outer_x, wall_height * 0.5, outer_z)
+		outer_body.position = Vector3(outer_x, wall_height * 0.5, outer_z)
 		outer_body.rotation.y = segment_angle + PI/2
 		outer_body.collision_layer = 2
 		outer_body.collision_mask = 1
 		right_wall.add_child(outer_body)
 	
 	# Position walls
-	left_wall.global_position = Vector3(0, 0, 0)
-	right_wall.global_position = Vector3(0, 0, 0)
+	left_wall.position = Vector3.ZERO
+	right_wall.position = Vector3.ZERO
 	
 	if boundary_material:
 		# Add visual meshes for boundaries (simple boxes)
@@ -354,6 +354,6 @@ func _create_start_finish_line() -> void:
 	mat.unshaded = true
 	line.set_surface_override_material(0, mat)
 	
-	line.global_position = Vector3(0, 0.05, -track_length * 0.5)
+	line.position = Vector3(0, 0.05, -track_length * 0.5)
 	line.rotation.x = -PI/2
 	add_child(line)
