@@ -8,7 +8,7 @@ path="res://.godot/imported/Sport Car_39.glb-fb4ba0833e86c9696197230c73934e3c.sc
 
 [deps]
 
-source_file="res://Awbmecreations/Models/Sport Car_39.glb"
+source_file="res://Assets/Models/Vehicles/Sport Car_39.glb"
 dest_files=["res://.godot/imported/Sport Car_39.glb-fb4ba0833e86c9696197230c73934e3c.scn"]
 
 [params]
