@@ -3,189 +3,346 @@ class_name DriftController
 
 ## DriftController — Arcade drift araç kontrolcüsü
 ## VehicleHandling resource'unu kullanarak fizik parametrelerini alır
-## InputManager'dan steer input alır, DriftScoring'a slip angle gönderir
+## InputManager'dan steer/throttle/brake/handbrake alır, DriftScoring'a slip angle gönderir,
+## 3 araç modeli değiştirir, tur sayacı, lastik dumanı ve asfalt izi üretir.
 
 signal drift_state_changed(state: int, angle: float, speed: float)
 signal crashed(major: bool)
+signal lap_updated(lap_count: int, lap_time: float, best_lap_time: float)
 
 @export var handling: Resource
 @export var drift_scoring: Node
 
-# Wheel nodes (assigned in _ready or via inspector)
 @export_node_path var fl_wheel_path: NodePath
 @export_node_path var fr_wheel_path: NodePath
 @export_node_path var rl_wheel_path: NodePath
 @export_node_path var rr_wheel_path: NodePath
 @export_node_path var body_mesh_path: NodePath
 
-# Internal state
 var _fl_wheel: VehicleWheel3D
 var _fr_wheel: VehicleWheel3D
 var _rl_wheel: VehicleWheel3D
 var _rr_wheel: VehicleWheel3D
 var _body_mesh: Node3D
 var _car_model: Node3D
+var _track: Node
 
+var _spawn_transform: Transform3D
 var _current_speed: float = 0.0
 var _slip_angle: float = 0.0
+var _signed_slip_angle: float = 0.0
 var _steer_input: float = 0.0
+var _throttle_input: float = 1.0
+var _brake_input: float = 0.0
 var _target_steer_angle: float = 0.0
 var _current_steer_angle: float = 0.0
 var _is_grounded: bool = false
 var _drift_assist_active: bool = false
+var _drift_assist_factor: float = 0.0
 var _last_drift_time: float = 0.0
-var _suspension_rest_length: float = 0.0
-
-# Drift state hysteresis
 var _was_in_drift: bool = false
+var _handbrake_active: bool = false
+var _collision_cooldown: float = 0.0
+
+# Lap tracking
+var _lap_count: int = 0
+var _lap_time: float = 0.0
+var _best_lap_time: float = -1.0
+var _last_lap_time: float = -1.0
+var _passed_halfway: bool = false
+var _last_progress: float = 0.0
+
+# Visual drift effects (gl_compatibility safe)
+var _rl_smoke: CPUParticles3D
+var _rr_smoke: CPUParticles3D
+var _skid_multimesh_inst: MultiMeshInstance3D
+var _skid_multimesh: MultiMesh
+var _skid_index: int = 0
+var _skid_accum: float = 0.0
+
+const SKID_MAX_COUNT := 320
 const DRIFT_ENTER_ANGLE: float = 25.0
 const DRIFT_EXIT_ANGLE: float = 15.0
 
-# Handbrake state
-var _handbrake_active: bool = false
-
 func _ready() -> void:
-	# Wheel references
+	add_to_group("player")
+	_spawn_transform = global_transform
+
 	_fl_wheel = get_node_or_null(fl_wheel_path) as VehicleWheel3D
 	_fr_wheel = get_node_or_null(fr_wheel_path) as VehicleWheel3D
 	_rl_wheel = get_node_or_null(rl_wheel_path) as VehicleWheel3D
 	_rr_wheel = get_node_or_null(rr_wheel_path) as VehicleWheel3D
 	_body_mesh = get_node_or_null(body_mesh_path) as Node3D
 
-	# Keep the complete imported vehicle scene so its body, four tire meshes,
-	# node transforms, and embedded surface materials remain intact.
-	if _body_mesh:
-		var car_scene := load("res://Assets/Models/Vehicles/Sport Car_39.glb") as PackedScene
-		if car_scene:
-			_car_model = car_scene.instantiate() as Node3D
-			if _car_model:
-				_car_model.name = "SportCarModel"
-				_body_mesh.add_child(_car_model)
-				# The GLB's front axle is +Z; VehicleBody3D drives toward -Z.
-				# Rotate the full model and align its tire centers with VehicleWheel3D.
-				_car_model.rotation.y = PI
-				_car_model.position = Vector3(0.0, -0.389, 0.0)
-			else:
-				push_error("DriftRush: vehicle GLB root is not a Node3D.")
-		else:
-			push_error("DriftRush: vehicle GLB could not be loaded; using a visible fallback mesh.")
-			var fallback := MeshInstance3D.new()
-			var fallback_mesh := BoxMesh.new()
-			fallback_mesh.size = Vector3(1.8, 0.6, 3.8)
-			fallback.mesh = fallback_mesh
-			var fallback_material := StandardMaterial3D.new()
-			fallback_material.albedo_color = Color(0.85, 0.12, 0.06, 1.0)
-			fallback.material_override = fallback_material
-			_body_mesh.add_child(fallback)
+	contact_monitor = true
+	max_contacts_reported = 4
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
 
-	# InputManager singleton bağla (autoload)
-	var im = get_node_or_null("/root/InputManager")
+	var gc := get_node_or_null("/root/GameController")
+	if gc:
+		if gc.has_method("create_handling_for_preset"):
+			handling = gc.create_handling_for_preset(gc.get_vehicle_id())
+		if not gc.game_restarted.is_connected(_on_game_restarted):
+			gc.game_restarted.connect(_on_game_restarted)
+		if not gc.vehicle_changed.is_connected(_on_vehicle_changed):
+			gc.vehicle_changed.connect(_on_vehicle_changed)
+		_load_vehicle_visual(gc.get_vehicle_preset())
+	else:
+		if not handling:
+			handling = load("res://Resources/VehicleHandling.tres")
+		_load_vehicle_visual({
+			"id": "sport",
+			"model_path": "res://Assets/Models/Vehicles/Sport Car_39.glb",
+			"model_y_offset": -0.389,
+			"accent_color": Color(0.85, 0.12, 0.06, 1.0),
+		})
+
+	if handling:
+		mass = handling.mass
+
+	var im := get_node_or_null("/root/InputManager")
 	if im:
-		im.steer_changed.connect(_on_steer_changed)
-		im.handbrake_changed.connect(_on_handbrake_changed)
+		if not im.steer_changed.is_connected(_on_steer_changed):
+			im.steer_changed.connect(_on_steer_changed)
+		if not im.throttle_changed.is_connected(_on_throttle_changed):
+			im.throttle_changed.connect(_on_throttle_changed)
+		if not im.brake_changed.is_connected(_on_brake_changed):
+			im.brake_changed.connect(_on_brake_changed)
+		if not im.handbrake_changed.is_connected(_on_handbrake_changed):
+			im.handbrake_changed.connect(_on_handbrake_changed)
+		_steer_input = im.get_steer_value()
+		_throttle_input = im.get_throttle_value()
+		_brake_input = im.get_brake_value()
+		_handbrake_active = im.is_handbrake_active()
 
-	# DriftScoring singleton (autoload)
 	if not drift_scoring:
-		var ds = get_node_or_null("/root/DriftScoring")
+		var ds := get_node_or_null("/root/DriftScoring")
 		if ds:
 			drift_scoring = ds
+			if ds.has_method("get_best_lap_time"):
+				_best_lap_time = ds.get_best_lap_time()
 
-	# Wheel setup
 	_setup_wheels()
+	_setup_drift_effects()
+	call_deferred("_resolve_track_reference")
 
-	# Suspension rest length kaydet
-	if _fl_wheel:
-		_suspension_rest_length = _fl_wheel.suspension_travel
+func _resolve_track_reference() -> void:
+	_track = get_tree().get_first_node_in_group("track")
+	if not _track:
+		_track = get_node_or_null("../Track")
+	if _track and _track.has_method("get_spawn_transform"):
+		_spawn_transform = _track.get_spawn_transform()
+
+func _load_vehicle_visual(preset: Dictionary) -> void:
+	if not _body_mesh:
+		return
+	if _car_model and is_instance_valid(_car_model):
+		_car_model.queue_free()
+		_car_model = null
+
+	var model_path: String = preset.get("model_path", "res://Assets/Models/Vehicles/Sport Car_39.glb")
+	var y_offset: float = float(preset.get("model_y_offset", -0.389))
+	var car_scene := load(model_path) as PackedScene
+	if car_scene:
+		_car_model = car_scene.instantiate() as Node3D
+		if _car_model:
+			_car_model.name = "VehicleVisualModel"
+			_body_mesh.add_child(_car_model)
+			_car_model.rotation.y = PI
+			_car_model.position = Vector3(0.0, y_offset, 0.0)
+			return
+
+	push_error("DriftRush: vehicle GLB could not be loaded; using a visible fallback mesh.")
+	var fallback := MeshInstance3D.new()
+	var fallback_mesh := BoxMesh.new()
+	fallback_mesh.size = Vector3(1.8, 0.6, 3.8)
+	fallback.mesh = fallback_mesh
+	var fallback_material := StandardMaterial3D.new()
+	fallback_material.albedo_color = preset.get("accent_color", Color(0.85, 0.12, 0.06, 1.0))
+	fallback.material_override = fallback_material
+	_car_model = fallback
+	_body_mesh.add_child(_car_model)
+
+func _on_vehicle_changed(preset_id: String) -> void:
+	var gc := get_node_or_null("/root/GameController")
+	if not gc:
+		return
+	handling = gc.create_handling_for_preset(preset_id)
+	if handling:
+		mass = handling.mass
+	_load_vehicle_visual(gc.get_vehicle_preset(preset_id))
+	_setup_wheels()
 
 func _setup_wheels() -> void:
 	if not handling:
 		push_error("DriftRush: VehicleHandling resource is missing.")
 		return
-	var wheels = [_fl_wheel, _fr_wheel, _rl_wheel, _rr_wheel]
-	for wheel in wheels:
+
+	for wheel in [_fl_wheel, _fr_wheel, _rl_wheel, _rr_wheel]:
 		if wheel:
 			wheel.suspension_travel = handling.suspension_travel
 			wheel.suspension_stiffness = handling.suspension_stiffness
 			wheel.damping_compression = handling.suspension_damping_compression
 			wheel.damping_relaxation = handling.suspension_damping_relaxation
-			# wheel_friction_slip controls tire grip in Godot 4.
-			wheel.wheel_friction_slip = 0.2
 
-	# Front wheels - steering
 	for wheel in [_fl_wheel, _fr_wheel]:
 		if wheel:
 			wheel.steering = 0.0
+			wheel.engine_force = 0.0
+			wheel.brake = 0.0
+			wheel.wheel_friction_slip = 2.2 * handling.front_grip_multiplier
 
-	# Rear wheels - driven
 	for wheel in [_rl_wheel, _rr_wheel]:
 		if wheel:
 			wheel.engine_force = 0.0
 			wheel.brake = 0.0
+			wheel.wheel_friction_slip = 1.8 * handling.rear_grip_multiplier
+
+func _setup_drift_effects() -> void:
+	var smoke_mesh := SphereMesh.new()
+	smoke_mesh.radius = 0.24
+	smoke_mesh.height = 0.48
+	smoke_mesh.radial_segments = 6
+	smoke_mesh.rings = 4
+
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.albedo_color = Color(0.86, 0.89, 0.94, 0.55)
+	smoke_mesh.material = smoke_mat
+
+	_rl_smoke = _create_smoke_emitter("RearLeftSmoke", smoke_mesh)
+	if _rl_wheel:
+		_rl_wheel.add_child(_rl_smoke)
+	else:
+		add_child(_rl_smoke)
+
+	_rr_smoke = _create_smoke_emitter("RearRightSmoke", smoke_mesh)
+	if _rr_wheel:
+		_rr_wheel.add_child(_rr_smoke)
+	else:
+		add_child(_rr_smoke)
+
+	# World-space tire skidmark ring buffer (single MultiMesh draw call, gl_compatibility safe)
+	_skid_multimesh = MultiMesh.new()
+	_skid_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_skid_multimesh.instance_count = SKID_MAX_COUNT
+	_skid_multimesh.visible_instance_count = SKID_MAX_COUNT
+
+	var skid_box := BoxMesh.new()
+	skid_box.size = Vector3(0.32, 0.014, 0.85)
+	var skid_mat := StandardMaterial3D.new()
+	skid_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	skid_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	skid_mat.albedo_color = Color(0.05, 0.05, 0.07, 0.55)
+	skid_box.material = skid_mat
+	_skid_multimesh.mesh = skid_box
+
+	_skid_multimesh_inst = MultiMeshInstance3D.new()
+	_skid_multimesh_inst.name = "TireSkidmarks"
+	_skid_multimesh_inst.top_level = true
+	_skid_multimesh_inst.multimesh = _skid_multimesh
+	add_child(_skid_multimesh_inst)
+	_clear_skidmarks()
+
+func _create_smoke_emitter(emitter_name: String, mesh: Mesh) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = emitter_name
+	p.emitting = false
+	p.amount = 18
+	p.lifetime = 0.55
+	p.local_coords = false
+	p.mesh = mesh
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.14
+	p.direction = Vector3(0.0, 1.0, 0.0)
+	p.spread = 32.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.8
+	p.gravity = Vector3(0.0, 1.4, 0.0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.6
+	p.position = Vector3(0.0, -0.2, 0.0)
+	return p
+
+func _clear_skidmarks() -> void:
+	if not _skid_multimesh:
+		return
+	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0.0, -100.0, 0.0))
+	for i in range(SKID_MAX_COUNT):
+		_skid_multimesh.set_instance_transform(i, hidden)
+	_skid_index = 0
 
 func _physics_process(delta: float) -> void:
-	# Check grounded: require at least 2 wheels in contact
-	var grounded_count = 0
+	if _collision_cooldown > 0.0:
+		_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
+
+	_lap_time += delta
+
+	var grounded_count := 0
 	for wheel in [_fl_wheel, _fr_wheel, _rl_wheel, _rr_wheel]:
 		if wheel and wheel.is_in_contact():
 			grounded_count += 1
 	_is_grounded = grounded_count >= 2
 
-	# Hız hesapla
 	_current_speed = linear_velocity.length()
 
-	# Otomatik gaz - max hıza doğru hızlan
 	_apply_throttle(delta)
-
-	# Steering interpolasyonu
 	_interpolate_steering(delta)
-
-	# Slip angle hesapla
 	_calculate_slip_angle()
-
-	# Drift fiziği - grip ayarlama
 	_apply_drift_physics(delta)
-
-	# Wheel visual updates
-	_update_wheel_visuals(delta)
-
-	# Suspension visual
 	_update_suspension_visuals(delta)
+	_update_drift_effects(delta)
+	_update_lap_progress()
 
-	# DriftScoring'a bildir
 	if drift_scoring:
 		drift_scoring.on_vehicle_slip_angle(_slip_angle, _current_speed)
-
-	# Drift state sinyali
-	if drift_scoring:
 		drift_state_changed.emit(int(drift_scoring.get_state()), _slip_angle, _current_speed)
 
-func _apply_throttle(delta: float) -> void:
+func _apply_throttle(_delta: float) -> void:
 	if not handling:
 		return
-	# Engine force scales with speed (torque curve simulation)
-	# At low speed: full force. At max_speed: zero force.
-	var speed_ratio = _current_speed / handling.max_speed
-	var torque_mult = max(0.0, 1.0 - speed_ratio)
-	var engine_force = handling.engine_force * torque_mult
+	var local_vel := global_basis.inverse() * linear_velocity
+	var forward_speed := -local_vel.z
+	var speed_ratio := _current_speed / maxf(handling.max_speed, 0.01)
+	var torque_mult := maxf(0.0, 1.0 - speed_ratio)
+	var downforce := _current_speed * _current_speed * handling.downforce_coefficient
+	var downforce_mult := 1.0 + (downforce * 0.001)
 
-	# Apply engine force to rear wheels
+	var rear_engine := 0.0
+	var front_brake := 0.0
+	var rear_brake := handling.brake_force * 0.35 if _handbrake_active else 0.0
+
+	if not _handbrake_active and _brake_input > 0.01:
+		if forward_speed > 1.0:
+			front_brake = handling.brake_force * 0.65 * _brake_input
+			rear_brake = handling.brake_force * 0.55 * _brake_input
+		else:
+			rear_engine = -handling.engine_force * 0.6 * _brake_input
+	elif _throttle_input > 0.01:
+		rear_engine = _throttle_input * handling.engine_force * torque_mult * downforce_mult
+
+	if _fl_wheel:
+		_fl_wheel.brake = front_brake
+	if _fr_wheel:
+		_fr_wheel.brake = front_brake
 	if _rl_wheel:
-		_rl_wheel.engine_force = engine_force
+		_rl_wheel.engine_force = rear_engine
+		_rl_wheel.brake = rear_brake
 	if _rr_wheel:
-		_rr_wheel.engine_force = engine_force
+		_rr_wheel.engine_force = rear_engine
+		_rr_wheel.brake = rear_brake
 
 func _interpolate_steering(delta: float) -> void:
 	if not handling:
 		return
-	# Target steer angle from input
-	_target_steer_angle = _steer_input * handling.steering_lock
+	# InputManager emits -1 (left) .. +1 (right); Godot VehicleWheel3D positive steering turns left (+Y).
+	_target_steer_angle = -_steer_input * handling.steering_lock
+	var steer_step := handling.steering_speed * delta
+	_current_steer_angle = move_toward(_current_steer_angle, _target_steer_angle, steer_step)
 
-	# Smooth steering interpolation - clamp weight to 0-1
-	var steer_speed = min(handling.steering_speed * delta, 1.0)
-	_current_steer_angle = lerp_angle(_current_steer_angle, _target_steer_angle, steer_speed)
-
-	# Apply to front wheels (in radians)
-	var steer_rad = deg_to_rad(_current_steer_angle)
+	var steer_rad := deg_to_rad(_current_steer_angle)
 	if _fl_wheel:
 		_fl_wheel.steering = steer_rad
 	if _fr_wheel:
@@ -194,34 +351,33 @@ func _interpolate_steering(delta: float) -> void:
 func _calculate_slip_angle() -> void:
 	if _current_speed < 1.0:
 		_slip_angle = 0.0
+		_signed_slip_angle = 0.0
 		return
 
-	# Transform velocity to LOCAL vehicle space
-	# VehicleBody3D forward is -Z, so local forward = Vector3(0, 0, -1)
-	var local_vel = global_basis.inverse() * linear_velocity
+	var local_vel := global_basis.inverse() * linear_velocity
+	local_vel.y = 0.0
 	if local_vel.length() < 0.1:
 		_slip_angle = 0.0
+		_signed_slip_angle = 0.0
 		return
 
-	var local_vel_norm = local_vel.normalized()
-	var forward = Vector3(0, 0, -1)
-
-	var dot = clamp(forward.dot(local_vel_norm), -1.0, 1.0)
-	var angle = rad_to_deg(acos(dot))
-
-	if local_vel_norm.x > 0:
-		angle = -angle
-
-	_slip_angle = abs(angle)
+	var local_vel_norm := local_vel.normalized()
+	var forward := Vector3(0, 0, -1)
+	var dot := clampf(forward.dot(local_vel_norm), -1.0, 1.0)
+	var angle_deg := rad_to_deg(acos(dot))
+	_slip_angle = angle_deg
+	_signed_slip_angle = -angle_deg if local_vel.x > 0.0 else angle_deg
 
 func _apply_drift_physics(delta: float) -> void:
-	if not handling or _current_speed < 2.0:
+	if not handling:
 		return
 
-	var grip_mult = handling.get_grip_multiplier(_current_speed)
+	var grip_mult := 1.0
+	if handling.has_method("get_grip_multiplier"):
+		grip_mult = handling.get_grip_multiplier(_current_speed)
 
-	var in_drift_range = false
-	var can_initiate = false
+	var in_drift_range := false
+	var can_initiate := false
 
 	if _was_in_drift:
 		in_drift_range = _slip_angle >= DRIFT_EXIT_ANGLE
@@ -232,66 +388,92 @@ func _apply_drift_physics(delta: float) -> void:
 
 	_was_in_drift = in_drift_range
 
-	var rear_grip = handling.rear_grip_multiplier
-	var front_grip = handling.front_grip_multiplier
-
+	var target_assist := 0.0
+	var rear_grip: float = handling.rear_grip_multiplier
 	if _handbrake_active:
-		rear_grip *= 0.15
+		target_assist = 1.0
+		rear_grip *= 0.2
 		_drift_assist_active = true
-	elif in_drift_range:
-		rear_grip *= 0.4
+	elif in_drift_range and _current_speed >= 2.0:
+		target_assist = 0.72
 		_drift_assist_active = true
 		_last_drift_time = Time.get_ticks_msec() / 1000.0
-	elif can_initiate and _steer_input != 0.0:
-		rear_grip *= 0.7
+	elif can_initiate and _steer_input != 0.0 and _current_speed >= 2.0:
+		target_assist = 0.36
 		_drift_assist_active = true
 	else:
+		target_assist = 0.0
 		_drift_assist_active = false
 
-	var max_engine_force = handling.engine_force * grip_mult
-	var max_brake_force = handling.brake_force * grip_mult
+	# Progressive drift-assist lerp over ~0.2s for controllable counter-steer transitions
+	_drift_assist_factor = move_toward(_drift_assist_factor, target_assist, delta * 5.0)
+	if not _handbrake_active:
+		rear_grip *= lerpf(1.0, 0.45, _drift_assist_factor)
+
+	# Keep front tires grippy for steering authority, modulate rear tires for smooth drift slide.
+	var front_slip := 2.2 * handling.front_grip_multiplier * clampf(grip_mult, 0.5, 1.0)
+	var rear_slip := clampf(2.0 * rear_grip * grip_mult, 0.22, 2.5)
 
 	if _fl_wheel:
-		_fl_wheel.engine_force = 0.0
-		_fl_wheel.brake = 0.0
+		_fl_wheel.wheel_friction_slip = front_slip
 	if _fr_wheel:
-		_fr_wheel.engine_force = 0.0
-		_fr_wheel.brake = 0.0
-
-	var rear_force_limit = max_engine_force * rear_grip
-	var rear_brake_limit = max_brake_force * rear_grip
-
+		_fr_wheel.wheel_friction_slip = front_slip
 	if _rl_wheel:
-		_rl_wheel.engine_force = min(_rl_wheel.engine_force, rear_force_limit)
-		_rl_wheel.brake = min(_rl_wheel.brake, rear_brake_limit)
+		_rl_wheel.wheel_friction_slip = rear_slip
 	if _rr_wheel:
-		_rr_wheel.engine_force = min(_rr_wheel.engine_force, rear_force_limit)
-		_rr_wheel.brake = min(_rr_wheel.brake, rear_brake_limit)
-
-	var downforce = _current_speed * _current_speed * handling.downforce_coefficient
-	var downforce_mult = 1.0 + (downforce * 0.001)
-
-	if _rl_wheel:
-		_rl_wheel.engine_force *= downforce_mult
-	if _rr_wheel:
-		_rr_wheel.engine_force *= downforce_mult
-
-func _update_wheel_visuals(delta: float) -> void:
-	# VehicleWheel3D handles wheel visuals automatically.
-	pass
+		_rr_wheel.wheel_friction_slip = rear_slip
 
 func _update_suspension_visuals(delta: float) -> void:
-	# Godot 4.3 VehicleWheel3D does not expose live suspension length.
-	# Keep the body stable instead of calling a non-existent API method.
-	if not _body_mesh:
+	if not _body_mesh or not handling:
 		return
-	if not handling:
+	var target_roll := -_steer_input * clampf(_current_speed / maxf(handling.max_speed, 0.01), 0.0, 1.0) * 0.045
+	_body_mesh.rotation.z = lerp_angle(_body_mesh.rotation.z, target_roll, clampf(delta * 5.0, 0.0, 1.0))
+
+func _update_drift_effects(delta: float) -> void:
+	var active := _is_grounded and _current_speed > 6.0 and (_was_in_drift or _handbrake_active)
+	if _rl_smoke:
+		_rl_smoke.emitting = active
+	if _rr_smoke:
+		_rr_smoke.emitting = active
+
+	if active and _skid_multimesh:
+		_skid_accum += delta * _current_speed
+		if _skid_accum >= 0.65:
+			_skid_accum = 0.0
+			var yaw := atan2(linear_velocity.x, linear_velocity.z) if _current_speed > 0.5 else global_basis.get_euler().y
+			var rot_basis := Basis(Vector3.UP, yaw)
+			for wheel in [_rl_wheel, _rr_wheel]:
+				if wheel:
+					var pos := Vector3(wheel.global_position.x, 0.024, wheel.global_position.z)
+					_skid_multimesh.set_instance_transform(_skid_index, Transform3D(rot_basis, pos))
+					_skid_index = (_skid_index + 1) % SKID_MAX_COUNT
+
+func _update_lap_progress() -> void:
+	if not _track or not _track.has_method("get_track_progress"):
 		return
-	var target_roll = -_steer_input * clamp(_current_speed / max(handling.max_speed, 0.01), 0.0, 1.0) * 0.035
-	_body_mesh.rotation.z = lerp_angle(_body_mesh.rotation.z, target_roll, clamp(delta * 5.0, 0.0, 1.0))
+	var progress: float = _track.get_track_progress(global_position)
+	if progress > 0.4 and progress < 0.65:
+		_passed_halfway = true
+	if _passed_halfway and _last_progress > 0.85 and progress < 0.15:
+		_passed_halfway = false
+		_lap_count += 1
+		_last_lap_time = _lap_time
+		if _best_lap_time < 0.0 or _lap_time < _best_lap_time:
+			_best_lap_time = _lap_time
+			if drift_scoring and drift_scoring.has_method("record_lap_time"):
+				drift_scoring.record_lap_time(_best_lap_time)
+		_lap_time = 0.0
+		lap_updated.emit(_lap_count, _lap_time, _best_lap_time)
+	_last_progress = progress
 
 func _on_steer_changed(value: float) -> void:
-	_steer_input = clamp(value, -1.0, 1.0)
+	_steer_input = clampf(value, -1.0, 1.0)
+
+func _on_throttle_changed(value: float) -> void:
+	_throttle_input = clampf(value, 0.0, 1.0)
+
+func _on_brake_changed(value: float) -> void:
+	_brake_input = clampf(value, 0.0, 1.0)
 
 func _on_handbrake_changed(active: bool) -> void:
 	set_handbrake(active)
@@ -300,29 +482,64 @@ func set_handbrake(active: bool) -> void:
 	_handbrake_active = active
 	if not handling:
 		return
-	if active and _rl_wheel and _rr_wheel:
-		_rl_wheel.brake = handling.brake_force * 2.0
-		_rr_wheel.brake = handling.brake_force * 2.0
-	else:
-		if _rl_wheel:
-			_rl_wheel.brake = 0.0
-		if _rr_wheel:
-			_rr_wheel.brake = 0.0
+	var brake_val := handling.brake_force * 0.35 if active else 0.0
+	if _rl_wheel:
+		_rl_wheel.brake = brake_val
+	if _rr_wheel:
+		_rr_wheel.brake = brake_val
+
+func _on_game_restarted() -> void:
+	if _track and _track.has_method("get_spawn_transform"):
+		_spawn_transform = _track.get_spawn_transform()
+	global_transform = _spawn_transform
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_current_speed = 0.0
+	_slip_angle = 0.0
+	_signed_slip_angle = 0.0
+	_current_steer_angle = 0.0
+	_was_in_drift = false
+	_drift_assist_factor = 0.0
+	_lap_count = 0
+	_lap_time = 0.0
+	_passed_halfway = false
+	_last_progress = 0.0
+	set_handbrake(false)
+	_setup_wheels()
+	_clear_skidmarks()
 
 func get_speed() -> float:
 	return _current_speed
 
+func get_velocity() -> Vector3:
+	return linear_velocity
+
 func get_slip_angle() -> float:
 	return _slip_angle
 
+func get_signed_slip_angle() -> float:
+	return _signed_slip_angle
+
 func get_steer_angle() -> float:
 	return _current_steer_angle
+
+func get_lap_count() -> int:
+	return _lap_count
+
+func get_lap_time() -> float:
+	return _lap_time
+
+func get_best_lap_time() -> float:
+	return _best_lap_time
 
 func is_drifting() -> bool:
 	return handling.is_in_drift_range(_slip_angle) if handling else false
 
 func _on_body_entered(body: Node3D) -> void:
+	if _collision_cooldown > 0.0:
+		return
 	if body.is_in_group("track_boundary") or body.is_in_group("obstacle"):
+		_collision_cooldown = 0.5
 		crashed.emit(true)
 		if drift_scoring:
 			drift_scoring.on_collision(true)

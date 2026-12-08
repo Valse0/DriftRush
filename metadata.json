@@ -1,0 +1,6 @@
+{
+  "name": "driftrush",
+  "version": "0.1.0",
+  "description": "Stylized 3D arcade drift racer ported from Godot 4 to Three.js + React, featuring controlled drift physics, combo scoring, 3/4 chase camera, and one-finger touch or keyboard steering.",
+  "requestFramePermissions": []
+}

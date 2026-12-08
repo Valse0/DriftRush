@@ -39,17 +39,17 @@ physics/3d/default_gravity=9.8
 
 ; Touch steering will be handled via InputManager autoload
 ; Keyboard fallback for desktop testing
-input_map/steer_left={
+steer_left={
 "deadzone": 0.5,
-"events": [Object(InputEventKey, "keycode": 37, "physical_keycode": 37), Object(InputEventKey, "keycode": 65, "physical_keycode": 65)]
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194319,"physical_keycode":4194319,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null), Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":65,"physical_keycode":65,"key_label":0,"unicode":97,"location":0,"echo":false,"script":null)]
 }
-input_map/steer_right={
+steer_right={
 "deadzone": 0.5,
-"events": [Object(InputEventKey, "keycode": 39, "physical_keycode": 39), Object(InputEventKey, "keycode": 68, "physical_keycode": 68)]
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194321,"physical_keycode":4194321,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null), Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":68,"physical_keycode":68,"key_label":0,"unicode":100,"location":0,"echo":false,"script":null)]
 }
-input_map/restart={
+restart={
 "deadzone": 0.5,
-"events": [Object(InputEventKey, "keycode": 82, "physical_keycode": 82)]
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":82,"physical_keycode":82,"key_label":0,"unicode":114,"location":0,"echo":false,"script":null)]
 }
 
 [autoload]
