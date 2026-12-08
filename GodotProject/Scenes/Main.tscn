@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://Scripts/InputManager.gd" id="1_input_manager"]
 [ext_resource type="Script" path="res://Scripts/DriftScoring.gd" id="2_drift_scoring"]
@@ -20,6 +20,14 @@ size = Vector3(1.8, 0.5, 3.8)
 [sub_resource type="PlaneMesh" id="PlaneMesh_1"]
 size = Vector2(14.0, 0.5)
 orientation = 1
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.32, 0.38, 0.46, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.68, 0.72, 0.8, 1)
+ambient_light_energy = 0.8
+ambient_light_sky_contribution = 0.0
 
 [node name="Main" type="Node"]
 script = ExtResource("3_game_controller")
@@ -50,10 +58,10 @@ rr_wheel_path = NodePath("RearRightWheel")
 body_mesh_path = NodePath("CarVisual")
 collision_layer = 1
 collision_mask = 3
-global_position = Vector3(0, 1, -250)
+position = Vector3(0, 1, -250)
 rotation_degrees = Vector3(0, -90, 0)
 
-[node name="CarVisual" type="MeshInstance3D" parent="World/Player"]
+[node name="CarVisual" type="Node3D" parent="World/Player"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 scale = Vector3(1, 1, 1)
 
@@ -62,7 +70,7 @@ shape = SubResource("BoxShape3D_1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 
 [node name="FrontLeftWheel" type="VehicleWheel3D" parent="World/Player"]
-position = Vector3(-0.9, 0.3, 1.3)
+position = Vector3(-0.9, 0.3, -1.3)
 wheel_radius = 0.35
 suspension_travel = 0.15
 suspension_stiffness = 35.0
@@ -74,7 +82,7 @@ use_as_traction = false
 use_as_steering = true
 
 [node name="FrontRightWheel" type="VehicleWheel3D" parent="World/Player"]
-position = Vector3(0.9, 0.3, 1.3)
+position = Vector3(0.9, 0.3, -1.3)
 wheel_radius = 0.35
 suspension_travel = 0.15
 suspension_stiffness = 35.0
@@ -86,7 +94,7 @@ use_as_traction = false
 use_as_steering = true
 
 [node name="RearLeftWheel" type="VehicleWheel3D" parent="World/Player"]
-position = Vector3(-0.9, 0.3, -1.3)
+position = Vector3(-0.9, 0.3, 1.3)
 wheel_radius = 0.35
 suspension_travel = 0.15
 suspension_stiffness = 35.0
@@ -98,7 +106,7 @@ use_as_traction = true
 use_as_steering = false
 
 [node name="RearRightWheel" type="VehicleWheel3D" parent="World/Player"]
-position = Vector3(0.9, 0.3, -1.3)
+position = Vector3(0.9, 0.3, 1.3)
 wheel_radius = 0.35
 suspension_travel = 0.15
 suspension_stiffness = 35.0
@@ -114,7 +122,13 @@ script = ExtResource("5_camera_controller")
 settings = ExtResource("9_camera_settings")
 target_path = NodePath("..")
 
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
+environment = SubResource("Environment_1")
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="World"]
+rotation_degrees = Vector3(-50, -30, 0)
+light_energy = 1.5
+shadow_enabled = true
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("6_hud")
