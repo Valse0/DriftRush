@@ -36,6 +36,7 @@ Load relevant skills from `.opencode/skills/` as needed:
 - `studio-release`: packaging, release gates, and delivery.
 - `studio-retrospective`: session handover and durable lessons.
 - `studio-skill-authoring`: create and validate new studio skills.
+- `driftrush-godot`: Godot 4 project development, API compatibility, Xogot debugging, asset integration, and verification for this game.
 
 ## Project constraints
 

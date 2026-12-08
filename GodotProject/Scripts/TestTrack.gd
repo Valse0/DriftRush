@@ -28,6 +28,11 @@ func generate_track() -> void:
 	mesh_instance.mesh = surface_mesh
 	if surface_material:
 		mesh_instance.set_surface_override_material(0, surface_material)
+	else:
+		var asphalt := StandardMaterial3D.new()
+		asphalt.albedo_color = Color(0.14, 0.15, 0.17, 1.0)
+		asphalt.roughness = 0.95
+		mesh_instance.set_surface_override_material(0, asphalt)
 	add_child(mesh_instance)
 	
 	# Collision - track surface (drivable area) - matches visual geometry
