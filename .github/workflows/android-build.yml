@@ -159,6 +159,18 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path "$PROJECT_PATH" --quit
 
+      - name: Run main scene headless smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/godot-runtime-smoke.log"
+          godot --headless --verbose --path "$PROJECT_PATH" --quit-after 120 2>&1 | tee "$LOG_FILE"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed loading|ERROR:" "$LOG_FILE"; then
+            echo "Runtime smoke test found Godot errors."
+            exit 1
+          fi
+          echo "Main scene ran for 120 frames without script/load errors."
+
       - name: Export Android debug APK
         shell: bash
         run: |

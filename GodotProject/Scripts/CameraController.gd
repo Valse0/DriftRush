@@ -24,10 +24,12 @@ func _ready() -> void:
 		settings = load("res://Resources/CameraSettings.tres")
 	
 	# Initial position
-	if _target:
-		_current_offset = Vector3(0.0, settings.follow_height, settings.follow_distance)
+	if _target and settings:
+		var yaw = _target.global_basis.get_euler().y
+		var rotation_y = Basis(Vector3.UP, yaw)
+		_current_offset = rotation_y * Vector3(settings.follow_offset_side, settings.follow_height, settings.follow_distance)
 		global_position = _target.global_position + _current_offset
-		look_at(_target.global_position + Vector3(0.0, settings.look_ahead_distance, 0.0))
+		look_at(_calculate_look_target())
 
 func _physics_process(delta: float) -> void:
 	if not _target or not settings:
@@ -79,7 +81,7 @@ func _calculate_desired_position(delta: float) -> Vector3:
 	# Rotate offset by target's rotation (but only yaw for chase cam)
 	var yaw = target_basis.get_euler().y
 	var rot_y = Basis(Vector3.UP, yaw)
-	offset = rot_y.xform(offset)
+	offset = rot_y * offset
 	
 	# Height damping - smooth height changes
 	var current_height = global_position.y - target_pos.y
@@ -106,7 +108,7 @@ func _calculate_look_target() -> Vector3:
 		var angle_to_vel = forward.angle_to(vel_dir)
 		angle_to_vel = clamp(angle_to_vel, -deg_to_rad(settings.look_ahead_max_angle), deg_to_rad(settings.look_ahead_max_angle))
 		var look_rot = Basis(Vector3.UP, angle_to_vel * 0.3)
-		look_ahead = look_rot.xform(look_ahead)
+		look_ahead = look_rot * look_ahead
 	
 	return target_pos + Vector3(0.0, 1.5, 0.0) + look_ahead
 

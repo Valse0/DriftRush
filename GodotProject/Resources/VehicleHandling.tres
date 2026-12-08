@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="VehicleHandling" load_steps=3 format=3 uid="//uid://vehicle_handling"]
+[gd_resource type="Resource" script_class="VehicleHandling" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/VehicleHandling.gd" id="1"]
 [ext_resource type="Resource" path="res://Resources/GripCurve.tres" id="2"]
