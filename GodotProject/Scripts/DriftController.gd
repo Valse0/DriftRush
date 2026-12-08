@@ -23,7 +23,8 @@ var _fl_wheel: VehicleWheel3D
 var _fr_wheel: VehicleWheel3D
 var _rl_wheel: VehicleWheel3D
 var _rr_wheel: VehicleWheel3D
-var _body_mesh: MeshInstance3D
+var _body_mesh: Node3D
+var _car_model: Node3D
 
 var _current_speed: float = 0.0
 var _slip_angle: float = 0.0
@@ -49,24 +50,33 @@ func _ready() -> void:
 	_fr_wheel = get_node_or_null(fr_wheel_path) as VehicleWheel3D
 	_rl_wheel = get_node_or_null(rl_wheel_path) as VehicleWheel3D
 	_rr_wheel = get_node_or_null(rr_wheel_path) as VehicleWheel3D
-	_body_mesh = get_node_or_null(body_mesh_path) as MeshInstance3D
+	_body_mesh = get_node_or_null(body_mesh_path) as Node3D
 
-	# Load sport car mesh at runtime (bypasses import requirement in headless)
+	# Keep the complete imported vehicle scene so its body, four tire meshes,
+	# node transforms, and embedded surface materials remain intact.
 	if _body_mesh:
-		var car_scene = load("res://Assets/Models/Vehicles/Sport Car_39.glb")
+		var car_scene := load("res://Assets/Models/Vehicles/Sport Car_39.glb") as PackedScene
 		if car_scene:
-			var car_instance = car_scene.instantiate()
-			if car_instance:
-				var source_mesh = _find_mesh_instance(car_instance)
-				if source_mesh:
-					_body_mesh.mesh = source_mesh.mesh
-					_body_mesh.material_override = source_mesh.material_override
-				car_instance.queue_free()
+			_car_model = car_scene.instantiate() as Node3D
+			if _car_model:
+				_car_model.name = "SportCarModel"
+				_body_mesh.add_child(_car_model)
+				# The GLB's front axle is +Z; VehicleBody3D drives toward -Z.
+				# Rotate the full model and align its tire centers with VehicleWheel3D.
+				_car_model.rotation.y = PI
+				_car_model.position = Vector3(0.0, -0.389, 0.0)
+			else:
+				push_error("DriftRush: vehicle GLB root is not a Node3D.")
 		else:
-			push_warning("DriftRush: vehicle GLB could not be loaded; using fallback vehicle mesh.")
-			var fallback = BoxMesh.new()
-			fallback.size = Vector3(1.8, 0.6, 3.8)
-			_body_mesh.mesh = fallback
+			push_error("DriftRush: vehicle GLB could not be loaded; using a visible fallback mesh.")
+			var fallback := MeshInstance3D.new()
+			var fallback_mesh := BoxMesh.new()
+			fallback_mesh.size = Vector3(1.8, 0.6, 3.8)
+			fallback.mesh = fallback_mesh
+			var fallback_material := StandardMaterial3D.new()
+			fallback_material.albedo_color = Color(0.85, 0.12, 0.06, 1.0)
+			fallback.material_override = fallback_material
+			_body_mesh.add_child(fallback)
 
 	# InputManager singleton bağla (autoload)
 	var im = get_node_or_null("/root/InputManager")
@@ -86,15 +96,6 @@ func _ready() -> void:
 	# Suspension rest length kaydet
 	if _fl_wheel:
 		_suspension_rest_length = _fl_wheel.suspension_travel
-
-func _find_mesh_instance(node: Node) -> MeshInstance3D:
-	for child in node.get_children():
-		if child is MeshInstance3D and child.mesh:
-			return child
-		var nested = _find_mesh_instance(child)
-		if nested:
-			return nested
-	return null
 
 func _setup_wheels() -> void:
 	if not handling:
