@@ -15,6 +15,9 @@ var _shake_intensity: float = 0.0
 var _shake_decay: float = 0.0
 
 func _ready() -> void:
+	# Explicitly activate this camera; without a current Camera3D the 3D world
+	# can remain blank while CanvasLayer HUD elements continue to render.
+	make_current()
 	_target = get_node_or_null(target_path) as Node3D
 	
 	if not settings:
