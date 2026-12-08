@@ -84,6 +84,7 @@ Load the relevant focused skill(s) before performing the corresponding substanti
 - Release and delivery: `studio-release`
 - Session learning and continuity: `studio-retrospective`
 - Creating or changing this skill system: `studio-skill-authoring`
+- DriftRush Godot code, scenes, physics, assets, Xogot issues, and project verification: `driftrush-godot`
 
 Load only the skills relevant to the task. A focused skill may reference another skill when the workflow genuinely needs it.
 
