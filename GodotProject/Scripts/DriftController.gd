@@ -307,7 +307,7 @@ func _apply_throttle(_delta: float) -> void:
 	var forward_speed := -local_vel.z
 	var speed_ratio := _current_speed / maxf(handling.max_speed, 0.01)
 	var torque_mult := maxf(0.0, 1.0 - speed_ratio)
-	var downforce := _current_speed * _current_speed * handling.downforce_coefficient
+	var downforce: float = _current_speed * _current_speed * float(handling.downforce_coefficient)
 	var downforce_mult := 1.0 + (downforce * 0.001)
 
 	var rear_engine := 0.0
