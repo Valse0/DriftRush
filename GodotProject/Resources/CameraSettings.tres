@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CameraSettings" load_steps=2 format=3 uid="//uid://camera_settings"]
+[gd_resource type="Resource" script_class="CameraSettings" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://Scripts/CameraSettings.gd" id="1"]
 
