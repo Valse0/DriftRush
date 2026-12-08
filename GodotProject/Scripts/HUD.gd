@@ -439,7 +439,7 @@ func _refresh_dock_states() -> void:
 		else:
 			_style_button(btn, Color(0.08, 0.11, 0.18), Color(0.18, 0.24, 0.34), Color(0.70, 0.76, 0.85))
 
-	var auto_gas := _input_manager.get_auto_throttle() if _input_manager else true
+	var auto_gas: bool = _input_manager.get_auto_throttle() if _input_manager else true
 	if _auto_gas_btn:
 		_auto_gas_btn.text = "Auto Gas: ON" if auto_gas else "Manual: W/S"
 		if auto_gas:
@@ -447,7 +447,7 @@ func _refresh_dock_states() -> void:
 		else:
 			_style_button(_auto_gas_btn, Color(0.12, 0.16, 0.24), Color(0.25, 0.31, 0.42), Color(0.82, 0.86, 0.92))
 
-	var hb := _input_manager.is_handbrake_active() if _input_manager else false
+	var hb: bool = _input_manager.is_handbrake_active() if _input_manager else false
 	if _handbrake_btn:
 		if hb:
 			_style_button(_handbrake_btn, Color(0.90, 0.38, 0.08), Color(0.99, 0.58, 0.25), Color.WHITE)

@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bt5xg42lnunmp"
+path="res://.godot/imported/Prop_Track_Sign_Upcoming_Curve_90.obj-81cdeabb4244df26e9da0b21c9cc0b7d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Prop_Track_Sign_Upcoming_Curve_90.obj-81cdeabb4244df26e9da0b21c9cc0b7d.mesh"]
+
+source_file="res://Assets/Models/TrackProps/Prop_Track_Sign_Upcoming_Curve_90.obj"
+dest_files=["res://.godot/imported/Prop_Track_Sign_Upcoming_Curve_90.obj-81cdeabb4244df26e9da0b21c9cc0b7d.mesh", "res://.godot/imported/Prop_Track_Sign_Upcoming_Curve_90.obj-81cdeabb4244df26e9da0b21c9cc0b7d.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

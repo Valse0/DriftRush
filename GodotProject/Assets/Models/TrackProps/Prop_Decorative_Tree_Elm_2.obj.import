@@ -1,0 +1,22 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dih7njhhad38f"
+path="res://.godot/imported/Prop_Decorative_Tree_Elm_2.obj-4fe2dcb0791ba87b0f39a266120eb01a.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Prop_Decorative_Tree_Elm_2.obj-4fe2dcb0791ba87b0f39a266120eb01a.mesh"]
+
+source_file="res://Assets/Models/TrackProps/Prop_Decorative_Tree_Elm_2.obj"
+dest_files=["res://.godot/imported/Prop_Decorative_Tree_Elm_2.obj-4fe2dcb0791ba87b0f39a266120eb01a.mesh", "res://.godot/imported/Prop_Decorative_Tree_Elm_2.obj-4fe2dcb0791ba87b0f39a266120eb01a.mesh"]
+
+[params]
+
+generate_tangents=true
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+optimize_mesh=true
+force_disable_mesh_compression=false

@@ -206,7 +206,6 @@ func create_handling_for_preset(preset_id: String = "") -> VehicleHandling:
 
 	var curve := Curve.new()
 	curve.max_value = 1.0
-	curve.max_domain = 60.0
 	for pt in p["grip_curve"]:
 		curve.add_point(pt)
 	h.grip_curve = curve

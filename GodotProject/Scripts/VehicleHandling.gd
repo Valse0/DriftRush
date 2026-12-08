@@ -29,6 +29,12 @@ class_name VehicleHandling
 @export_range(0.0, 1.0, 0.01) var suspension_damping_compression: float = 0.3
 @export_range(0.0, 1.0, 0.01) var suspension_damping_relaxation: float = 0.5
 
+@export_category("Weight Transfer & Load Sensitivity")
+@export var weight_transfer_coeff: float = 0.35
+@export var center_of_mass_height: float = 0.5
+@export var load_sensitivity_peak: float = 1.35
+@export var load_sensitivity_dropoff: float = 0.5
+
 func _init() -> void:
 	# Default grip curve setup (editorde Curve resource olarak da atanabilir)
 	if grip_curve.get_point_count() == 0:

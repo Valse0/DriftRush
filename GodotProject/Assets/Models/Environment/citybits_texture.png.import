@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dau7c1uyrab8x"
-path="res://.godot/imported/citybits_texture.png-1eaadeb18757be96ae26f9d850d78eb9.ctex"
+path="res://.godot/imported/citybits_texture.png-054f22b39843dff4bddecdcaceaf40bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Textures/citybits_texture.png"
-dest_files=["res://.godot/imported/citybits_texture.png-1eaadeb18757be96ae26f9d850d78eb9.ctex"]
+source_file="res://Assets/Models/Environment/citybits_texture.png"
+dest_files=["res://.godot/imported/citybits_texture.png-054f22b39843dff4bddecdcaceaf40bf.ctex"]
 
 [params]
 

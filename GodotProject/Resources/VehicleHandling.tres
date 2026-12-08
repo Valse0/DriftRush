@@ -24,3 +24,7 @@ suspension_travel = 0.15
 suspension_stiffness = 35.0
 suspension_damping_compression = 0.3
 suspension_damping_relaxation = 0.5
+weight_transfer_coeff = 0.35
+center_of_mass_height = 0.5
+load_sensitivity_peak = 1.35
+load_sensitivity_dropoff = 0.5

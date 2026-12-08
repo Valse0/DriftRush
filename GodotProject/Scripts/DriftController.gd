@@ -44,6 +44,9 @@ var _was_in_drift: bool = false
 var _handbrake_active: bool = false
 var _collision_cooldown: float = 0.0
 
+# Weight transfer / load sensitivity state
+var _prev_velocity: Vector3 = Vector3.ZERO
+
 # Lap tracking
 var _lap_count: int = 0
 var _lap_time: float = 0.0
@@ -303,16 +306,16 @@ func _physics_process(delta: float) -> void:
 func _apply_throttle(_delta: float) -> void:
 	if not handling:
 		return
-	var local_vel := global_basis.inverse() * linear_velocity
-	var forward_speed := -local_vel.z
-	var speed_ratio := _current_speed / maxf(handling.max_speed, 0.01)
-	var torque_mult := maxf(0.0, 1.0 - speed_ratio)
+	var local_vel: Vector3 = global_basis.inverse() * linear_velocity
+	var forward_speed: float = -local_vel.z
+	var speed_ratio: float = _current_speed / maxf(handling.max_speed, 0.01)
+	var torque_mult: float = maxf(0.0, 1.0 - speed_ratio)
 	var downforce: float = _current_speed * _current_speed * float(handling.downforce_coefficient)
-	var downforce_mult := 1.0 + (downforce * 0.001)
+	var downforce_mult: float = 1.0 + (downforce * 0.001)
 
-	var rear_engine := 0.0
-	var front_brake := 0.0
-	var rear_brake := handling.brake_force * 0.35 if _handbrake_active else 0.0
+	var rear_engine: float = 0.0
+	var front_brake: float = 0.0
+	var rear_brake: float = handling.brake_force * 0.35 if _handbrake_active else 0.0
 
 	if not _handbrake_active and _brake_input > 0.01:
 		if forward_speed > 1.0:
@@ -339,7 +342,7 @@ func _interpolate_steering(delta: float) -> void:
 		return
 	# InputManager emits -1 (left) .. +1 (right); Godot VehicleWheel3D positive steering turns left (+Y).
 	_target_steer_angle = -_steer_input * handling.steering_lock
-	var steer_step := handling.steering_speed * delta
+	var steer_step: float = handling.steering_speed * delta
 	_current_steer_angle = move_toward(_current_steer_angle, _target_steer_angle, steer_step)
 
 	var steer_rad := deg_to_rad(_current_steer_angle)
@@ -372,12 +375,35 @@ func _apply_drift_physics(delta: float) -> void:
 	if not handling:
 		return
 
-	var grip_mult := 1.0
+	var grip_mult: float = 1.0
 	if handling.has_method("get_grip_multiplier"):
 		grip_mult = handling.get_grip_multiplier(_current_speed)
 
-	var in_drift_range := false
-	var can_initiate := false
+	# 1. Simple Weight Transfer Calculation
+	# Compute local acceleration (longitudinal & lateral) from velocity changes over delta
+	var current_local_vel: Vector3 = global_basis.inverse() * linear_velocity
+	var accel_local: Vector3 = (current_local_vel - (global_basis.inverse() * _prev_velocity)) / maxf(delta, 0.001)
+	_prev_velocity = linear_velocity
+
+	# Longitudinal weight transfer (acceleration = backward shift / squat, braking = forward shift / dive)
+	var longitudinal_accel_norm: float = clampf(accel_local.z / 15.0, -1.0, 1.0)
+	var longitudinal_transfer: float = longitudinal_accel_norm * handling.weight_transfer_coeff * handling.center_of_mass_height
+
+	# Lateral weight transfer / centrifugal force during turns
+	var lateral_accel: float = absf(current_local_vel.x * angular_velocity.y)
+	var lateral_transfer: float = clampf(lateral_accel / 12.0, 0.0, 1.0) * handling.weight_transfer_coeff
+
+	# Axle loads (Base 1.0 per axle, modified by weight transfer)
+	# Positive longitudinal_transfer means accelerating (weight shifts to rear)
+	var front_axle_load: float = clampf(1.0 - longitudinal_transfer - lateral_transfer * 0.5, 0.5, 1.8)
+	var rear_axle_load: float = clampf(1.0 + longitudinal_transfer - lateral_transfer * 0.5, 0.5, 1.8)
+
+	# 2. Tire Load Sensitivity (Simplified Pacejka curve approximation: Grip = Load * Peak / (1 + Load * Dropoff))
+	var front_load_factor: float = (front_axle_load * handling.load_sensitivity_peak) / (1.0 + front_axle_load * handling.load_sensitivity_dropoff)
+	var rear_load_factor: float = (rear_axle_load * handling.load_sensitivity_peak) / (1.0 + rear_axle_load * handling.load_sensitivity_dropoff)
+
+	var in_drift_range: bool = false
+	var can_initiate: bool = false
 
 	if _was_in_drift:
 		in_drift_range = _slip_angle >= DRIFT_EXIT_ANGLE
@@ -388,7 +414,7 @@ func _apply_drift_physics(delta: float) -> void:
 
 	_was_in_drift = in_drift_range
 
-	var target_assist := 0.0
+	var target_assist: float = 0.0
 	var rear_grip: float = handling.rear_grip_multiplier
 	if _handbrake_active:
 		target_assist = 1.0
@@ -410,9 +436,9 @@ func _apply_drift_physics(delta: float) -> void:
 	if not _handbrake_active:
 		rear_grip *= lerpf(1.0, 0.45, _drift_assist_factor)
 
-	# Keep front tires grippy for steering authority, modulate rear tires for smooth drift slide.
-	var front_slip := 2.2 * handling.front_grip_multiplier * clampf(grip_mult, 0.5, 1.0)
-	var rear_slip := clampf(2.0 * rear_grip * grip_mult, 0.22, 2.5)
+	# Combine base grip, speed curve, weight transfer, and load sensitivity
+	var front_slip: float = 2.2 * handling.front_grip_multiplier * clampf(grip_mult, 0.5, 1.0) * front_load_factor
+	var rear_slip: float = clampf(2.0 * rear_grip * grip_mult * rear_load_factor, 0.22, 2.8)
 
 	if _fl_wheel:
 		_fl_wheel.wheel_friction_slip = front_slip
@@ -482,7 +508,7 @@ func set_handbrake(active: bool) -> void:
 	_handbrake_active = active
 	if not handling:
 		return
-	var brake_val := handling.brake_force * 0.35 if active else 0.0
+	var brake_val: float = handling.brake_force * 0.35 if active else 0.0
 	if _rl_wheel:
 		_rl_wheel.brake = brake_val
 	if _rr_wheel:
