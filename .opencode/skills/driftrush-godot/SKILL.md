@@ -58,6 +58,28 @@ For a trivial, isolated change, keep this inspection proportionate; do not turn 
 - Do not claim a gray screen, rendering problem, or gameplay defect is fixed until the user confirms the result in Xogot or equivalent direct runtime evidence is available.
 - If a feature cannot be validated in Xogot from available tools, state exactly what was validated and what remains unverified.
 
+
+## Runtime version matrix and log triage
+
+- Treat the engine version printed by the user's actual Xogot runtime as authoritative for that test. Record the full version/build string (for example, Xogot may bundle a newer Godot minor release than CI).
+- Compare the Xogot runtime version with the version pinned in CI and the version configured/documented by the project. Never describe a CI pass on one minor release as proof of compatibility with another.
+- When the versions differ, verify affected APIs and serialized resources against both versions. Prefer testing with the same engine minor version as the user's runtime when a matching executable is available; otherwise state the compatibility gap explicitly.
+- Preserve and classify every relevant log entry before changing code:
+  - **Errors:** trace to the exact script, scene, resource, node, and call site. For transform/tree errors such as `get_global_transform` with `!is_inside_tree()`, search for every global-transform read/write during initialization and determine which node is not yet in the tree. Fix the lifecycle/order issue; changing one known `global_position` assignment does not prove all such causes are gone.
+  - **Warnings:** do not dismiss them as harmless without checking their source. Resolve stale engine-version properties/resources (for example, legacy Godot 3 material parameters) and code-quality warnings introduced or touched by the change. Remove genuinely unused declarations or rename intentionally unused parameters with a leading underscore; avoid unrelated mass cleanup.
+  - **Hardware/renderer notices:** record unsupported formats and fallback conversions (for example, RGBAFloat converted to RGBAHalf). Determine whether they affect correctness, memory, import time, or performance before deciding whether action is needed.
+  - **Performance samples:** do not infer a root cause from FPS numbers alone. Capture a repeatable baseline in the same scene/device/runtime, identify whether the bottleneck is CPU, GPU, physics, rendering, or asset import, then change one relevant factor and compare under the same conditions.
+- Treat intermittent low FPS as a separate issue from rendering correctness. Do not attribute it to a recent commit without a controlled comparison or profiler/log evidence.
+- After a fix, repeat the same runtime action and inspect the new log. A fix is not verified merely because the original error line was edited or no longer appears in a different test path.
+- When the user supplies logs, use them as primary evidence. Do not ask for screenshots when the failure can be diagnosed from source, logs, automated checks, or runtime instrumentation.
+
+## Change ownership and regression discipline
+
+- Before assigning responsibility for a defect, inspect the exact current line, its introducing commit, and subsequent edits with Git history/blame. Distinguish pre-existing code, code changed by the current task, and code newly introduced by the assistant.
+- If assistant-authored code causes or contributes to a regression, state that plainly, identify the change, and fix it on the existing active branch. Do not deflect by calling it merely a project warning.
+- Before reporting a task complete, inspect the final diff and run a targeted search for related invalid properties, unused declarations, shadowed base-class members, stale material parameters, and initialization-time global transform access.
+- Do not optimize away warnings by hiding diagnostics or broadly suppressing warnings. Prefer correcting the source. Any intentional remaining warning must be explained in the task report.
+
 ## Debugging workflow
 
 1. State expected behavior and the exact observed error or symptom.
