@@ -26,7 +26,8 @@ class_name VehicleHandling
 
 @export var suspension_travel: float = 0.15
 @export var suspension_stiffness: float = 35.0
-@export var suspension_damping: float = 4.5
+@export_range(0.0, 1.0, 0.01) var suspension_damping_compression: float = 0.3
+@export_range(0.0, 1.0, 0.01) var suspension_damping_relaxation: float = 0.5
 
 func _init() -> void:
 	# Default grip curve setup (editorde Curve resource olarak da atanabilir)
