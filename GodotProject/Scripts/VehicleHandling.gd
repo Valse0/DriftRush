@@ -35,6 +35,24 @@ class_name VehicleHandling
 @export var load_sensitivity_peak: float = 1.35
 @export var load_sensitivity_dropoff: float = 0.5
 
+@export_category("Engine & Drivetrain")
+@export var idle_rpm: float = 1000.0
+@export var peak_torque_rpm: float = 4500.0
+@export var redline_rpm: float = 7000.0
+@export var peak_torque: float = 320.0
+@export var gear_ratios: Array[float] = [3.165, 2.05, 1.48, 1.16, 0.95]
+@export var final_drive: float = 3.9
+
+@export_category("Tire Temperature Model")
+@export var tire_heating_rate: float = 1.2
+@export var tire_cooling_rate: float = 0.6
+@export var tire_optimal_temp: float = 90.0
+@export var tire_temp_grip_influence: float = 0.15
+
+@export_category("Aerodynamics")
+@export var aero_drag_coefficient: float = 0.42
+@export var aero_downforce_coefficient: float = 0.18
+
 func _init() -> void:
 	# Default grip curve setup (editorde Curve resource olarak da atanabilir)
 	if grip_curve.get_point_count() == 0:
@@ -54,3 +72,20 @@ func is_in_drift_range(slip_angle: float) -> bool:
 
 func can_initiate_drift(slip_angle: float) -> bool:
 	return slip_angle >= drift_initiation_angle
+
+func get_engine_torque(rpm: float, throttle: float) -> float:
+	if throttle <= 0.0 or rpm < idle_rpm:
+		return 0.0
+	var clamped_rpm = clampf(rpm, idle_rpm, redline_rpm)
+	var torque_factor: float = 0.0
+	if clamped_rpm <= peak_torque_rpm:
+		torque_factor = remap(clamped_rpm, idle_rpm, peak_torque_rpm, 0.6, 1.0)
+	else:
+		torque_factor = remap(clamped_rpm, peak_torque_rpm, redline_rpm, 1.0, 0.35)
+	return peak_torque * torque_factor * throttle
+
+func get_tire_temp_multiplier(tire_temp: float) -> float:
+	var diff = absf(tire_temp - tire_optimal_temp)
+	var normalized_diff = clampf(diff / 60.0, 0.0, 1.0)
+	var factor = 1.0 - (normalized_diff * 0.75)
+	return clampf(1.0 + (factor * tire_temp_grip_influence), 1.0 - tire_temp_grip_influence, 1.0 + tire_temp_grip_influence)

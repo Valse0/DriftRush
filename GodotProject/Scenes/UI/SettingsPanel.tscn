@@ -1,0 +1,273 @@
+[gd_scene load_steps=3 format=3 uid="//uid://settingspanel"]
+
+[ext_resource type="Script" path="res://Scripts/SettingsPanel.gd" id="1_settings_panel"]
+
+[node name="SettingsPanel" type="AcceptDialog"]
+title = "SETTINGS"
+confirmed = false
+canceled = false
+min_size = Vector2(600, 500)
+script = ExtResource("1_settings_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+theme_override_styleboxes = {
+	"panel": StyleBoxFlat {
+		bg_color = Color(0.03, 0.05, 0.1, 0.95)
+		border_color = Color(0.2, 0.3, 0.45, 1)
+		border_width = 2
+		corner_radius = 16
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+}
+
+[node name="TitleBar" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 9
+offset_top = 16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="Title" type="Label" parent="Panel/TitleBar"]
+text = "SETTINGS"
+horizontal_alignment = 0
+theme_override_font_size = 28
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnClose" type="Button" parent="Panel/TitleBar"]
+text = "✕"
+custom_minimum_size = Vector2(44, 44)
+theme_override_font_size = 20
+
+[node name="SettingsList" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 13
+offset_top = 80.0
+offset_bottom = -16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="AudioSection" type="PanelContainer" parent="SettingsList"]
+add_theme_stylebox_override(
+	"panel",
+	StyleBoxFlat {
+		bg_color = Color(0.05, 0.08, 0.15, 0.8)
+		border_color = Color(0.15, 0.2, 0.3, 0.5)
+		border_width = 1
+		corner_radius = 12
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+)
+
+[node name="AudioLabel" type="Label" parent="SettingsList/AudioSection"]
+text = "AUDIO"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.55, 0.65, 0.75, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="MasterVolume" type="HSlider" parent="SettingsList/AudioSection"]
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+value = 1.0
+custom_minimum_size = Vector2(0, 24)
+
+[node name="MasterLabel" type="Label" parent="SettingsList/AudioSection/MasterVolume"]
+text = "MASTER VOLUME"
+horizontal_alignment = 0
+theme_override_font_size = 14
+
+[node name="SfxVolume" type="HSlider" parent="SettingsList/AudioSection"]
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+value = 0.8
+custom_minimum_size = Vector2(0, 24)
+
+[node name="SfxLabel" type="Label" parent="SettingsList/AudioSection/SfxVolume"]
+text = "SFX VOLUME"
+horizontal_alignment = 0
+
+[node name="MusicVolume" type="HSlider" parent="SettingsList/AudioSection"]
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+value = 0.7
+custom_minimum_size = Vector2(0, 24)
+
+[node name="MusicLabel" type="Label" parent="SettingsList/AudioSection/MusicVolume"]
+text = "MUSIC VOLUME"
+horizontal_alignment = 0
+
+[node name="GraphicsSection" type="PanelContainer" parent="SettingsList"]
+add_theme_stylebox_override(
+	"panel",
+	StyleBoxFlat {
+		bg_color = Color(0.05, 0.08, 0.15, 0.8)
+		border_color = Color(0.15, 0.2, 0.3, 0.5)
+		border_width = 1
+		corner_radius = 12
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+)
+
+[node name="GraphicsLabel" type="Label" parent="SettingsList/GraphicsSection"]
+text = "GRAPHICS"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.55, 0.65, 0.75, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="QualityOption" type="OptionButton" parent="SettingsList/GraphicsSection"]
+items = ["Low", "Medium", "High", "Ultra"]
+selected = 2
+
+[node name="QualityLabel" type="Label" parent="SettingsList/GraphicsSection/QualityOption"]
+text = "GRAPHICS QUALITY"
+horizontal_alignment = 0
+
+[node name="FPSCap" type="OptionButton" parent="SettingsList/GraphicsSection"]
+items = ["30 FPS", "60 FPS", "90 FPS", "120 FPS", "Unlimited"]
+selected = 1
+
+[node name="FPSLabel" type="Label" parent="SettingsList/GraphicsSection/FPSCap"]
+text = "FPS CAP"
+horizontal_alignment = 0
+
+[node name="VSync" type="CheckBox" parent="SettingsList/GraphicsSection"]
+text = "V-SYNC"
+pressed = true
+
+[node name="MotionBlur" type="CheckBox" parent="SettingsList/GraphicsSection"]
+text = "MOTION BLUR"
+pressed = false
+
+[node name="Bloom" type="CheckBox" parent="SettingsList/GraphicsSection"]
+text = "BLOOM"
+pressed = true
+
+[node name="ControlsSection" type="PanelContainer" parent="SettingsList"]
+add_theme_stylebox_override(
+	"panel",
+	StyleBoxFlat {
+		bg_color = Color(0.05, 0.08, 0.15, 0.8)
+		border_color = Color(0.15, 0.2, 0.3, 0.5)
+		border_width = 1
+		corner_radius = 12
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+)
+
+[node name="ControlsLabel" type="Label" parent="SettingsList/ControlsSection"]
+text = "CONTROLS"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.55, 0.65, 0.75, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="ControlScheme" type="OptionButton" parent="SettingsList/ControlsSection"]
+items = ["Tilt", "Touch", "Gamepad", "Steering Wheel"]
+selected = 0
+
+[node name="ControlSchemeLabel" type="Label" parent="SettingsList/ControlsSection/ControlScheme"]
+text = "CONTROL SCHEME"
+horizontal_alignment = 0
+
+[node name="SteeringSensitivity" type="HSlider" parent="SettingsList/ControlsSection"]
+min_value = 0.5
+max_value = 2.0
+step = 0.05
+value = 1.0
+custom_minimum_size = Vector2(0, 24)
+
+[node name="SensitivityLabel" type="Label" parent="SettingsList/ControlsSection/SteeringSensitivity"]
+text = "STEERING SENSITIVITY"
+horizontal_alignment = 0
+
+[node name="AutoCenter" type="CheckBox" parent="SettingsList/ControlsSection"]
+text = "AUTO-CENTER STEERING"
+pressed = true
+
+[node name="HapticFeedback" type="CheckBox" parent="SettingsList/ControlsSection"]
+text = "HAPTIC FEEDBACK"
+pressed = true
+
+[node name="AccountSection" type="PanelContainer" parent="SettingsList"]
+add_theme_stylebox_override(
+	"panel",
+	StyleBoxFlat {
+		bg_color = Color(0.05, 0.08, 0.15, 0.8)
+		border_color = Color(0.15, 0.2, 0.3, 0.5)
+		border_width = 1
+		corner_radius = 12
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+)
+
+[node name="AccountLabel" type="Label" parent="SettingsList/AccountSection"]
+text = "ACCOUNT"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.55, 0.65, 0.75, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="CloudSave" type="CheckBox" parent="SettingsList/AccountSection"]
+text = "CLOUD SAVE"
+pressed = true
+
+[node name="RestorePurchases" type="Button" parent="SettingsList/AccountSection"]
+text = "RESTORE PURCHASES"
+size_flags_horizontal = 3
+
+[node name="PrivacyPolicy" type="Button" parent="SettingsList/AccountSection"]
+text = "PRIVACY POLICY"
+size_flags_horizontal = 3
+
+[node name="TermsOfService" type="Button" parent="SettingsList/AccountSection"]
+text = "TERMS OF SERVICE"
+size_flags_horizontal = 3

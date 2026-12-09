@@ -1,0 +1,105 @@
+[gd_scene load_steps=3 format=3 uid="//uid://upgradecard"]
+
+[ext_resource type="Script" path="res://Scripts/UpgradeCard.gd" id="1_upgrade_card"]
+
+[node name="UpgradeCard" type="PanelContainer"]
+layout_mode = 3
+anchors_preset = 0
+custom_minimum_size = Vector2(320, 100)
+script = ExtResource("1_upgrade_card")
+
+[node name="Background" type="StyleBoxFlat" parent="."]
+bg_color = Color(0.05, 0.08, 0.15, 0.9)
+border_color = Color(0.15, 0.2, 0.3, 0.8)
+border_width = 1
+corner_radius = 8
+content_margin_top = 12
+content_margin_bottom = 12
+content_margin_left = 14
+content_margin_right = 14
+
+[node name="Content" type="HBoxContainer" parent="."]
+layout_mode = 2
+anchors_preset = 15
+add_theme_constant_override("separation", 12)
+
+[node name="Icon" type="TextureRect" parent="UpgradeCard/Content"]
+custom_minimum_size = Vector2(48, 48)
+stretch_mode = 1
+
+[node name="Info" type="VBoxContainer" parent="UpgradeCard/Content"]
+add_theme_constant_override("separation", 4
+
+[node name="Title" type="Label" parent="UpgradeCard/Content/Info"]
+text = "ENGINE"
+horizontal_alignment = 0
+theme_override_font_size = 16
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="Description" type="Label" parent="UpgradeCard/Content/Info"]
+text = "Increases engine power output"
+horizontal_alignment = 0
+theme_override_font_size = 11
+theme_override_colors = {
+	"font_color": Color(0.6, 0.7, 0.8, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="LevelRow" type="HBoxContainer" parent="UpgradeCard/Content/Info"]
+add_theme_constant_override("separation", 8)
+
+[node name="LevelLabel" type="Label" parent="UpgradeCard/Content/Info/LevelRow"]
+text = "LEVEL 1/5"
+horizontal_alignment = 0
+theme_override_font_size = 13
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="ProgressBar" type="ProgressBar" parent="UpgradeCard/Content/Info/LevelRow"]
+size_flags_horizontal = 3
+min_value = 0
+max_value = 5
+value = 1
+custom_minimum_size = Vector2(0, 6)
+
+[node name="CostRow" type="HBoxContainer" parent="UpgradeCard/Content/Info"]
+add_theme_constant_override("separation", 8)
+
+[node name="CostIcon" type="TextureRect" parent="UpgradeCard/Content/Info/CostRow"]
+texture = ExtResource("currency_coin")
+custom_minimum_size = Vector2(20, 20)
+stretch_mode = 1
+
+[node name="CostLabel" type="Label" parent="UpgradeCard/Content/Info/CostRow"]
+text = "500"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="BtnUpgrade" type="Button" parent="UpgradeCard/Content"]
+text = "UPGRADE"
+size_flags_horizontal = 1
+size_flags_vertical = 2
+custom_minimum_size = Vector2(0, 40)
+theme_override_font_size = 14
+theme_override_font_weight = 600

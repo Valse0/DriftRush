@@ -1,0 +1,272 @@
+[gd_scene load_steps=5 format=3 uid="//uid://mainmenu"]
+
+[ext_resource type="Script" path="res://Scripts/MainMenu.gd" id="1_main_menu"]
+[ext_resource type="Script" path="res://Scripts/GameState.gd" id="2_game_state"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/GaragePanel.tscn" id="3_garage_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/SettingsPanel.tscn" id="4_settings_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/DailyRewardPanel.tscn" id="5_daily_reward_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/ShopPanel.tscn" id="6_shop_panel"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/Music/MenuTheme.ogg" id="5_menu_music"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+script = ExtResource("1_main_menu")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 3
+anchors_preset = 15
+color = Color(0.05, 0.05, 0.1, 1)
+mouse_filter = 0
+
+[node name="BackgroundParticles" type="CPUParticles3D" parent="."]
+position = Vector3(0, 50, 0)
+emitting = true
+amount = 200
+lifetime = 10.0
+local_coords = false
+gravity = Vector3(0, -2, 0)
+scale_amount = 0.5
+lifetime_randomness = 0.5
+direction = Vector3(0, 1, 0)
+spread = 90.0
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_menu_music")
+autoplay = false
+volume_db = -6.0
+
+[node name="UI" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+mouse_filter = 0
+
+[node name="TopBar" type="HBoxContainer" parent="UI"]
+layout_mode = 2
+anchors_preset = 10
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+add_theme_constant_override("separation", 20)
+
+[node name="Title" type="Label" parent="TopBar"]
+text = "DRIFT RUSH"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_size = 32
+theme_override_colors = {
+	"font_color": Color(0.98, 0.92, 0.3, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 3
+}
+size_flags_horizontal = 1
+
+[node name="Spacer" type="Control" parent="TopBar"]
+size_flags_horizontal = 3
+
+[node name="CurrencyDisplay" type="HBoxContainer" parent="TopBar"]
+add_theme_constant_override("separation", 16)
+
+[node name="CoinsIcon" type="TextureRect" parent="TopBar/CurrencyDisplay"]
+texture = ExtResource("currency_coin")
+custom_minimum_size = Vector2(28, 28)
+stretch_mode = 1
+
+[node name="CoinsLabel" type="Label" parent="TopBar/CurrencyDisplay"]
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_size = 22
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="GoldIcon" type="TextureRect" parent="TopBar/CurrencyDisplay"]
+texture = ExtResource("currency_gold")
+custom_minimum_size = Vector2(28, 28)
+stretch_mode = 1
+
+[node name="GoldLabel" type="Label" parent="TopBar/CurrencyDisplay"]
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_size = 22
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="Buttons" type="HBoxContainer" parent="UI"]
+layout_mode = 2
+anchors_preset = 14
+offset_bottom = -40.0
+offset_left = 40.0
+offset_right = -40.0
+add_theme_constant_override("separation", 24)
+
+[node name="BtnPlay" type="Button" parent="Buttons"]
+text = "PLAY"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(180, 70)
+theme_override_font_size = 24
+
+[node name="BtnGarage" type="Button" parent="Buttons"]
+text = "GARAGE"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(160, 70)
+theme_override_font_size = 20
+
+[node name="BtnSettings" type="Button" parent="Buttons"]
+text = "SETTINGS"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(160, 70)
+theme_override_font_size = 20
+
+[node name="BtnDaily" type="Button" parent="Buttons"]
+text = "DAILY \nREWARD"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(140, 70)
+theme_override_font_size = 18
+autowrap_mode = 1
+
+[node name="BtnShop" type="Button" parent="Buttons"]
+text = "SHOP"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(160, 70)
+theme_override_font_size = 20
+
+[node name="CarDisplay" type="SubViewportContainer" parent="UI"]
+layout_mode = 2
+anchors_preset = 9
+offset_left = 40.0
+offset_top = 120.0
+offset_right = -40.0
+offset_bottom = -180.0
+stretch = false
+
+[node name="CarViewport" type="SubViewport" parent="CarDisplay"]
+size = Vector2(800, 600)
+render_target_clear_mode = 2
+render_target_update_mode = 2
+render_target_v_flip = true
+world_3d = World3D {}
+
+[node name="World3D" type="World3D" parent="CarDisplay/CarViewport"]
+environment = Environment {
+	background_mode = 4
+	background_sky = Sky {
+		material = SkyMaterial {
+			top_color = Color(0.1, 0.15, 0.25)
+			bottom_color = Color(0.05, 0.08, 0.15)
+			horizon_color = Color(0.08, 0.12, 0.2)
+			energy_multiplier = 1.2
+		}
+	}
+	ambient_light_color = Color(0.6, 0.7, 0.85)
+	ambient_light_energy = 1.5
+}
+
+[node name="CarVisual" type="Node3D" parent="CarDisplay/CarViewport/World3D"]
+position = Vector3(0, -0.3, 0)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="CarDisplay/CarViewport/World3D"]
+light_color = Color(1.0, 0.95, 0.9)
+light_energy = 2.5
+light_size = 0.5
+light_shadow_enabled = true
+light_shadow_max_distance = 30.0
+rotation_degrees = Vector3(-45, 30, 0)
+
+[node name="PointLight3D" type="PointLight3D" parent="CarDisplay/CarViewport/World3D"]
+position = Vector3(0, 3, 2)
+light_color = Color(1.0, 0.9, 0.8)
+light_energy = 1.2
+
+[node name="PointLight3D2" type="PointLight3D" parent="CarDisplay/CarViewport/World3D"]
+position = Vector3(-3, 2, -2)
+light_color = Color(0.2, 0.6, 1.0)
+light_energy = 0.8
+
+[node name="CarInfo" type="VBoxContainer" parent="UI"]
+layout_mode = 2
+anchors_preset = 11
+offset_left = 40.0
+offset_top = 120.0
+offset_right = -40.0
+add_theme_constant_override("separation", 8)
+
+[node name="CarName" type="Label" parent="UI/CarInfo"]
+text = "SPORT GT"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_font_size = 28
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="StatsPanel" type="GridContainer" parent="UI/CarInfo"]
+columns = 4
+mouse_filter = 0
+add_theme_constant_override("h_separation", 16)
+add_theme_constant_override("v_separation", 6)
+
+[node name="Carousel" type="HBoxContainer" parent="UI"]
+layout_mode = 2
+anchors_preset = 13
+offset_bottom = -40.0
+offset_left = 80.0
+offset_right = -80.0
+add_theme_constant_override("separation", 16)
+
+[node name="BtnLeft" type="Button" parent="Carousel"]
+text = "◀"
+size_flags_horizontal = 1
+custom_minimum_size = Vector2(60, 60)
+theme_override_font_size = 28
+
+[node name="CarCarousel" type="HBoxContainer" parent="Carousel"]
+add_theme_constant_override("separation", 20)
+
+[node name="BtnRight" type="Button" parent="Carousel"]
+text = "▶"
+size_flags_horizontal = 1
+custom_minimum_size = Vector2(60, 60)
+theme_override_font_size = 28
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_menu_music")
+autoplay = false
+volume_db = -6.0
+
+[node name="GaragePanel" type="PackedScene" parent="."]
+resource = ExtResource("3_garage_panel")
+
+[node name="SettingsPanel" type="PackedScene" parent="."]
+resource = ExtResource("4_settings_panel")
+
+[node name="DailyRewardPanel" type="PackedScene" parent="."]
+resource = ExtResource("5_daily_reward_panel")
+
+[node name="ShopPanel" type="PackedScene" parent="."]
+resource = ExtResource("6_shop_panel")

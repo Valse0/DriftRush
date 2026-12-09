@@ -1,0 +1,131 @@
+[gd_scene load_steps=4 format=3 uid="//uid://shoppannel"]
+
+[ext_resource type="Script" path="res://Scripts/ShopPanel.gd" id="1_shop_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/ShopItem.tscn" id="2_shop_item"]
+
+[node name="ShopPanel" type="AcceptDialog"]
+title = "SHOP"
+confirmed = false
+canceled = false
+min_size = Vector2(800, 600)
+script = ExtResource("1_shop_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+theme_override_styleboxes = {
+	"panel": StyleBoxFlat {
+		bg_color = Color(0.03, 0.05, 0.1, 0.97)
+		border_color = Color(0.2, 0.3, 0.45, 1)
+		border_width = 2
+		corner_radius = 16
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+}
+
+[node name="TitleBar" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 9
+offset_top = 16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="Title" type="Label" parent="Panel/TitleBar"]
+text = "SHOP"
+horizontal_alignment = 0
+theme_override_font_size = 28
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="CurrencyDisplay" type="HBoxContainer" parent="Panel/TitleBar"]
+add_theme_constant_override("separation", 16)
+
+[node name="CoinsIcon" type="TextureRect" parent="Panel/TitleBar/CurrencyDisplay"]
+texture = ExtResource("currency_coin")
+custom_minimum_size = Vector2(24, 24)
+stretch_mode = 1
+
+[node name="CoinsLabel" type="Label" parent="Panel/TitleBar/CurrencyDisplay"]
+text = "0"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="GoldIcon" type="TextureRect" parent="Panel/TitleBar/CurrencyDisplay"]
+texture = ExtResource("currency_gold")
+custom_minimum_size = Vector2(24, 24)
+stretch_mode = 1
+
+[node name="GoldLabel" type="Label" parent="Panel/TitleBar/CurrencyDisplay"]
+text = "0"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnClose" type="Button" parent="Panel/TitleBar"]
+text = "✕"
+custom_minimum_size = Vector2(44, 44)
+theme_override_font_size = 20
+
+[node name="Tabs" type="TabContainer" parent="Panel"]
+layout_mode = 3
+anchors_preset = 13
+offset_top = 80.0
+offset_bottom = -16.0
+offset_left = 16.0
+offset_right = -16.0
+
+[node name="CoinsTab" type="TabContainer" parent="Tabs"]
+tab_title = "COINS"
+
+[node name="CoinsScroll" type="ScrollContainer" parent="Tabs/CoinsTab"]
+[size_flags_horizontal = 3, size_flags_vertical = 3]
+
+[node name="CoinsList" type="VBoxContainer" parent="Tabs/CoinsTab/CoinsScroll"]
+add_theme_constant_override("separation", 12)
+
+[node name="GemsTab" type="TabContainer" parent="Tabs"]
+tab_title = "GOLD"
+
+[node name="GoldScroll" type="ScrollContainer" parent="Tabs/GemsTab"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="GoldList" type="VBoxContainer" parent="Tabs/GemsTab/GoldScroll"]
+add_theme_constant_override("separation", 12)
+
+[node name="PacksTab" type="TabContainer" parent="Tabs"]
+tab_title = "PACKS"
+
+[node name="PacksScroll" type="ScrollContainer" parent="Tabs/PacksTab"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PacksList" type="VBoxContainer" parent="Tabs/PacksTab/PacksScroll"]
+add_theme_constant_override("separation", 12)
+
+[node name="BtnClose" type="Button" parent="Panel/TitleBar"]
+text = "✕"
+custom_minimum_size = Vector2(44, 44)
+theme_override_font_size = 20

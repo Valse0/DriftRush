@@ -186,7 +186,7 @@ func get_vehicle_preset(preset_id: String = "") -> Dictionary:
 
 func create_handling_for_preset(preset_id: String = "") -> VehicleHandling:
 	var p := get_vehicle_preset(preset_id)
-	var h := VehicleHandling.new()
+	var h: VehicleHandling = VehicleHandling.new()
 	h.mass = p["mass"]
 	h.engine_force = p["engine_force"]
 	h.brake_force = p["brake_force"]

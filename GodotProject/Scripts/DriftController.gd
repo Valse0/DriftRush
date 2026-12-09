@@ -47,6 +47,15 @@ var _collision_cooldown: float = 0.0
 # Weight transfer / load sensitivity state
 var _prev_velocity: Vector3 = Vector3.ZERO
 
+# Engine & Drivetrain state
+var _current_rpm: float = 1000.0
+var _current_gear: int = 1
+var _gear_shift_timer: float = 0.0
+
+# Tire Temperature Model
+var _front_tire_temp: float = 30.0
+var _rear_tire_temp: float = 30.0
+
 # Lap tracking
 var _lap_count: int = 0
 var _lap_time: float = 0.0
@@ -128,6 +137,7 @@ func _ready() -> void:
 
 	_setup_wheels()
 	_setup_drift_effects()
+	_prev_velocity = linear_velocity
 	call_deferred("_resolve_track_reference")
 
 func _resolve_track_reference() -> void:
@@ -326,10 +336,35 @@ func _apply_throttle(_delta: float) -> void:
 	var local_vel: Vector3 = global_basis.inverse() * linear_velocity
 	var forward_speed: float = -local_vel.z
 	var speed_ratio: float = _current_speed / maxf(handling.max_speed, 0.01)
-	var torque_mult: float = maxf(0.0, 1.0 - speed_ratio)
-	var downforce: float = _current_speed * _current_speed * float(handling.downforce_coefficient)
-	var downforce_mult: float = 1.0 + (downforce * 0.001)
+	
+	# 1. Aerodynamics: Velocity-squared downforce and continuous drag force
+	var speed_sq: float = _current_speed * _current_speed
+	var downforce_val: float = speed_sq * handling.aero_downforce_coefficient
+	var drag_force: Vector3 = -linear_velocity.normalized() * speed_sq * handling.aero_drag_coefficient * 0.005
+	apply_central_force(drag_force)
+	
+	# 2. RPM & Gear calculation
+	var wheel_rpm: float = absf(forward_speed) * 60.0 / (2.0 * PI * 0.34)
+	if handling.gear_ratios.size() > 0:
+		var current_ratio: float = handling.gear_ratios[clamp(_current_gear - 1, 0, handling.gear_ratios.size() - 1)]
+		_current_rpm = clampf(handling.idle_rpm + (wheel_rpm * current_ratio * handling.final_drive), handling.idle_rpm, handling.redline_rpm)
+		
+		# Auto-shifting logic
+		if _gear_shift_timer > 0.0:
+			_gear_shift_timer -= _delta
+		elif _current_rpm >= handling.redline_rpm - 200.0 and _current_gear < handling.gear_ratios.size():
+			_current_gear += 1
+			_gear_shift_timer = 0.3
+			_current_rpm = handling.idle_rpm + 1500.0
+		elif _current_rpm <= handling.idle_rpm + 800.0 and _current_gear > 1:
+			_current_gear -= 1
+			_gear_shift_timer = 0.3
 
+	# 3. Torque curve evaluation
+	var engine_torque: float = handling.get_engine_torque(_current_rpm, _throttle_input)
+	var total_gear_ratio: float = handling.gear_ratios[clamp(_current_gear - 1, 0, handling.gear_ratios.size() - 1)] * handling.final_drive
+	var driving_force: float = (engine_torque * total_gear_ratio) / 0.34
+	
 	var rear_engine: float = 0.0
 	var front_brake: float = 0.0
 	var rear_brake: float = handling.brake_force * 0.35 if _handbrake_active else 0.0
@@ -341,7 +376,7 @@ func _apply_throttle(_delta: float) -> void:
 		else:
 			rear_engine = -handling.engine_force * 0.6 * _brake_input
 	elif _throttle_input > 0.01:
-		rear_engine = _throttle_input * handling.engine_force * torque_mult * downforce_mult
+		rear_engine = driving_force * _throttle_input
 
 	if _fl_wheel:
 		_fl_wheel.brake = front_brake
@@ -453,9 +488,21 @@ func _apply_drift_physics(delta: float) -> void:
 	if not _handbrake_active:
 		rear_grip *= lerpf(1.0, 0.45, _drift_assist_factor)
 
+	# 3. Tire Temperature Model (Heating from slip/drift, cooling when gripping)
+	var rear_wheel_slip: float = absf(_slip_angle) + (20.0 if _handbrake_active else 0.0)
+	if rear_wheel_slip > 12.0:
+		_rear_tire_temp = move_toward(_rear_tire_temp, 130.0, delta * handling.tire_heating_rate * (rear_wheel_slip / 20.0))
+		_front_tire_temp = move_toward(_front_tire_temp, 100.0, delta * handling.tire_heating_rate * 0.5)
+	else:
+		_rear_tire_temp = move_toward(_rear_tire_temp, 40.0 + (_current_speed * 0.5), delta * handling.tire_cooling_rate)
+		_front_tire_temp = move_toward(_front_tire_temp, 40.0 + (_current_speed * 0.4), delta * handling.tire_cooling_rate)
+
+	var front_temp_mult: float = handling.get_tire_temp_multiplier(_front_tire_temp)
+	var rear_temp_mult: float = handling.get_tire_temp_multiplier(_rear_tire_temp)
+
 	# Combine base grip, speed curve, weight transfer, and load sensitivity
 	var front_slip: float = 2.2 * handling.front_grip_multiplier * clampf(grip_mult, 0.5, 1.0) * front_load_factor
-	var rear_slip: float = clampf(2.0 * rear_grip * grip_mult * rear_load_factor, 0.22, 2.8)
+	var rear_slip: float = clampf(2.0 * rear_grip * grip_mult * rear_load_factor * rear_temp_mult, 0.22, 2.8)
 
 	if _fl_wheel:
 		_fl_wheel.wheel_friction_slip = front_slip

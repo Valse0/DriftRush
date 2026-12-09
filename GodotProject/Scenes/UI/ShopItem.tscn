@@ -1,0 +1,88 @@
+[gd_scene load_steps=3 format=3 uid="//uid://shopitem"]
+
+[ext_resource type="Script" path="res://Scripts/ShopItem.gd" id="1_shop_item"]
+
+[node name="ShopItem" type="PanelContainer"]
+layout_mode = 3
+anchors_preset = 0
+custom_minimum_size = Vector2(280, 160)
+script = ExtResource("1_shop_item")
+
+[node name="Background" type="StyleBoxFlat" parent="."]
+bg_color = Color(0.05, 0.08, 0.15, 0.9)
+border_color = Color(0.15, 0.2, 0.3, 0.8)
+border_width = 1
+corner_radius = 12
+content_margin_top = 16
+content_margin_bottom = 16
+content_margin_left = 16
+content_margin_right = 16
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+anchors_preset = 15
+add_theme_constant_override("separation", 10
+
+[node name="Icon" type="TextureRect" parent="ShopItem"]
+custom_minimum_size = Vector2(64, 64)
+stretch_mode = 1
+
+[node name="Title" type="Label" parent="."]
+text = "STARTER PACK"
+horizontal_alignment = 0
+theme_override_font_size = 18
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="Description" type="Label" parent="."]
+text = "Perfect for new racers"
+horizontal_alignment = 0
+theme_override_font_size = 12
+theme_override_colors = {
+	"font_color": Color(0.6, 0.7, 0.8, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="Contents" type="Label" parent="."]
+text = "10,000 Coins + 50 Gold + Hatchback"
+horizontal_alignment = 0
+theme_override_font_size = 11
+theme_override_colors = {
+	"font_color": Color(0.55, 0.65, 0.75, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="PriceRow" type="HBoxContainer" parent="."]
+add_theme_constant_override("separation", 8)
+
+[node name="PriceLabel" type="Label" parent="."]
+text = "$4.99"
+horizontal_alignment = 1
+theme_override_font_size = 20
+theme_override_font_weight = 600
+theme_override_colors = {
+	"font_color": Color(0.3, 0.85, 0.4, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnBuy" type="Button" parent="."]
+text = "BUY"
+size_flags_horizontal = 3
+size_flags_vertical = 1
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_size = 16
+theme_override_font_weight = 600

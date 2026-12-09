@@ -1,0 +1,157 @@
+[gd_scene load_steps=4 format=3 uid="//uid://dailyrewardpanel"]
+
+[ext_resource type="Script" path="res://Scripts/DailyRewardPanel.gd" id="1_daily_reward_panel"]
+
+[node name="DailyRewardPanel" type="AcceptDialog"]
+title = "DAILY REWARD"
+confirmed = false
+canceled = false
+min_size = Vector2(500, 550)
+script = ExtResource("1_daily_reward_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+theme_override_styleboxes = {
+	"panel": StyleBoxFlat {
+		bg_color = Color(0.03, 0.05, 0.1, 0.97)
+		border_color = Color(0.2, 0.3, 0.45, 1)
+		border_width = 2
+		corner_radius = 20
+		content_margin_top = 24
+		content_margin_bottom = 24
+		content_margin_left = 24
+		content_margin_right = 24
+	}
+}
+
+[node name="TitleBar" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 9
+offset_top = 16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="Title" type="Label" parent="Panel/TitleBar"]
+text = "DAILY REWARD"
+horizontal_alignment = 0
+theme_override_font_size = 28
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnClose" type="Button" parent="Panel/TitleBar"]
+text = "✕"
+custom_minimum_size = Vector2(44, 44)
+theme_override_font_size = 20
+
+[node name="WheelContainer" type="CenterContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 13
+offset_top = 80.0
+offset_bottom = -100.0
+
+[node name="Wheel" type="Node2D" parent="Panel/WheelContainer"]
+name = "RewardWheel"
+
+[node name="WheelBg" type="TextureRect" parent="Panel/WheelContainer/RewardWheel"]
+custom_minimum_size = Vector2(320, 320)
+stretch_mode = 1
+
+[node name="Pointer" type="TextureRect" parent="Panel/WheelContainer"]
+texture = ExtResource("wheel_pointer")
+custom_minimum_size = Vector2(40, 60)
+stretch_mode = 1
+position = Vector2(-20, -180)
+
+[node name="RewardInfo" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 12
+offset_top = 280.0
+offset_bottom = -40.0
+add_theme_constant_override("separation", 12)
+
+[node name="RewardLabel" type="Label" parent="RewardInfo"]
+text = "COME BACK TOMORROW FOR YOUR REWARD!"
+horizontal_alignment = 0
+theme_override_font_size = 18
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="StreakLabel" type="Label" parent="RewardInfo"]
+text = "Current Streak: 5 days"
+horizontal_alignment = 0
+theme_override_font_size = 16
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="RewardPreview" type="HBoxContainer" parent="RewardInfo"]
+add_theme_constant_override("separation", 16)
+
+[node name="CoinsPreview" type="HBoxContainer" parent="RewardInfo/RewardPreview"]
+add_theme_constant_override("separation", 8)
+
+[node name="CoinsIcon" type="TextureRect" parent="RewardInfo/RewardPreview/CoinsPreview"]
+texture = ExtResource("currency_coin")
+custom_minimum_size = Vector2(28, 28)
+stretch_mode = 1
+
+[node name="CoinsAmount" type="Label" parent="RewardInfo/RewardPreview/CoinsPreview"]
+text = "+500"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="GoldPreview" type="HBoxContainer" parent="RewardInfo/RewardPreview"]
+add_theme_constant_override("separation", 8)
+
+[node name="GoldIcon" type="TextureRect" parent="RewardInfo/RewardPreview/GoldPreview"]
+texture = ExtResource("currency_gold")
+custom_minimum_size = Vector2(28, 28)
+stretch_mode = 1
+
+[node name="GoldAmount" type="Label" parent="RewardInfo/RewardPreview/GoldPreview"]
+text = "+50"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnClaim" type="Button" parent="Panel"]
+layout_mode = 2
+anchors_preset = 12
+offset_bottom = -24.0
+custom_minimum_size = Vector2(200, 56)
+text = "CLAIM REWARD"
+theme_override_font_size = 20
+theme_override_font_weight = 600
+theme_override_colors = {
+	"font_color": Color(0.05, 0.05, 0.1, 1),
+	"font_hover_color": Color(1, 1, 1, 1)
+}

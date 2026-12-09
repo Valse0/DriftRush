@@ -1,0 +1,362 @@
+[gd_scene load_steps=5 format=3 uid="//uid://garagepanel"]
+
+[ext_resource type="Script" path="res://Scripts/GaragePanel.gd" id="1_garage_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/UpgradeCard.tscn" id="2_upgrade_card"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/CarPreview.tscn" id="3_car_preview"]
+
+[node name="GaragePanel" type="AcceptDialog"]
+title = "GARAGE"
+confirmed = false
+canceled = false
+min_size = Vector2(1000, 700)
+script = ExtResource("1_garage_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+theme_override_styleboxes = {
+	"panel": StyleBoxFlat {
+		bg_color = Color(0.03, 0.05, 0.1, 0.95)
+		border_color = Color(0.2, 0.3, 0.45, 1)
+		border_width = 2
+		corner_radius = 16
+		content_margin_top = 16
+		content_margin_bottom = 16
+		content_margin_left = 16
+		content_margin_right = 16
+	}
+}
+
+[node name="TitleBar" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 9
+offset_top = 16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="Title" type="Label" parent="Panel/TitleBar"]
+text = "GARAGE"
+horizontal_alignment = 0
+theme_override_font_size = 28
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="CarSelector" type="HBoxContainer" parent="Panel/TitleBar"]
+size_flags_horizontal = 3
+
+[node name="BtnPrevCar" type="Button" parent="Panel/TitleBar/CarSelector"]
+text = "◀"
+custom_minimum_size = Vector2(50, 50)
+theme_override_font_size = 24
+
+[node name="CarNameLabel" type="Label" parent="Panel/TitleBar/CarSelector"]
+text = "SPORT GT"
+horizontal_alignment = 0
+size_flags_horizontal = 3
+theme_override_font_size = 24
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="BtnNextCar" type="Button" parent="Panel/TitleBar/CarSelector"]
+text = "▶"
+custom_minimum_size = Vector2(50, 50)
+theme_override_font_size = 24
+
+[node name="BtnClose" type="Button" parent="Panel/TitleBar"]
+text = "✕"
+custom_minimum_size = Vector2(44, 44)
+theme_override_font_size = 20
+
+[node name="Content" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 13
+offset_top = 80.0
+offset_bottom = -16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 24)
+
+[node name="LeftPanel" type="VBoxContainer" parent="Content"]
+size_flags_horizontal = 1
+size_flags_vertical = 3
+custom_minimum_size = Vector2(320, 0)
+
+[node name="CarPreview" type="SubViewportContainer" parent="Content/LeftPanel"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+stretch = false
+
+[node name="CarViewport" type="SubViewport" parent="LeftPanel/CarPreview"]
+size = Vector2(600, 500)
+render_target_clear_mode = 2
+render_target_update_mode = 2
+render_target_v_flip = true
+world_3d = World3D {}
+
+[node name="World3D" type="World3D" parent="LeftPanel/CarPreview/CarViewport"]
+environment = Environment {
+	background_mode = 4
+	background_sky = Sky {
+		material = SkyMaterial {
+			top_color = Color(0.15, 0.18, 0.28)
+			bottom_color = Color(0.08, 0.1, 0.18)
+			horizon_color = Color(0.1, 0.12, 0.2)
+			energy_multiplier = 1.5
+		}
+	}
+	ambient_light_color = Color(0.5, 0.55, 0.7)
+	ambient_light_energy = 1.2
+}
+
+[node name="CarVisual" type="Node3D" parent="LeftPanel/CarPreview/CarViewport/World3D"]
+position = Vector3(0, -0.3, 0)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="CarPreview/CarViewport/World3D"]
+light_color = Color(1.0, 0.95, 0.9)
+light_energy = 3.0
+light_size = 0.5
+light_shadow_enabled = true
+light_shadow_max_distance = 30.0
+rotation_degrees = Vector3(-45, 30, 0)
+
+[node name="PointLight3D" type="PointLight3D" parent="CarPreview/CarViewport/World3D"]
+position = Vector3(0, 3, 2)
+light_color = Color(1.0, 0.9, 0.8)
+light_energy = 1.5
+
+[node name="PointLight3D2" type="PointLight3D" parent="CarPreview/CarViewport/World3D"]
+position = Vector3(-3, 2, -2)
+light_color = Color(0.2, 0.6, 1.0)
+light_energy = 0.8
+
+[node name="UpgradesPanel" type="VBoxContainer" parent="LeftPanel"]
+size_flags_horizontal = 3
+size_flags_vertical = 1
+custom_minimum_size = Vector2(0, 200)
+add_theme_constant_override("separation", 8)
+
+[node name="UpgradesLabel" type="Label" parent="LeftPanel/UpgradesPanel"]
+text = "UPGRADES"
+theme_override_font_size = 16
+theme_override_colors = {
+	"font_color": Color(0.6, 0.7, 0.85, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="UpgradesContainer" type="VBoxContainer" parent="LeftPanel/UpgradesPanel"]
+add_theme_constant_override("separation", 8)
+
+[node name="RightPanel" type="VBoxContainer" parent="Content"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(380, 0)
+
+[node name="CarInfo" type="PanelContainer" parent="RightPanel"]
+size_flags_horizontal = 3
+size_flags_vertical = 1
+custom_minimum_size = Vector2(0, 200)
+add_theme_constant_override("separation", 12)
+
+[node name="CarName" type="Label" parent="RightPanel/CarInfo"]
+text = "SPORT GT"
+horizontal_alignment = 0
+theme_override_font_size = 24
+theme_override_colors = {
+	"font_color": Color(0.95, 0.95, 0.95, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="CarTagline" type="Label" parent="RightPanel/CarInfo"]
+text = "Balanced Drift Spec"
+horizontal_alignment = 0
+theme_override_font_size = 14
+theme_override_colors = {
+	"font_color": Color(0.6, 0.7, 0.8, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="StatsGrid" type="GridContainer" parent="RightPanel/CarInfo"]
+columns = 4
+add_theme_constant_override("h_separation", 12)
+add_theme_constant_override("v_separation", 6)
+
+[node name="PerformanceLabel" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "PERFORMANCE"
+theme_override_font_size = 11
+theme_override_colors = {
+	"font_color": Color(0.55, 0.6, 0.7),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="PowerStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "POWER: 380 HP"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.9, 0.3, 0.2, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="TorqueStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "TORQUE: 420 Nm"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.95, 0.7, 0.2, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="WeightStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "WEIGHT: 1180 kg"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.6, 0.7, 0.8, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="TopSpeedStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "TOP SPEED: 280 km/h"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.3, 0.8, 0.5, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="ZeroToHundredStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "0-100: 4.2s"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.9, 0.6, 0.2, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="HandlingStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "HANDLING: 78/100"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.3, 0.8, 0.6, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="BrakingStat" type="Label" parent="RightPanel/CarInfo/StatsGrid"]
+text = "BRAKING: 82/100"
+horizontal_alignment = 0
+theme_override_font_size = 15
+theme_override_colors = {
+	"font_color": Color(0.8, 0.3, 0.3, 1),
+	"font_outline_color": Color(0.05, 0.05, 0.1, 1)
+}
+theme_override_constants = {
+	"outline_size": 1
+}
+
+[node name="UpgradesScroll" type="ScrollContainer" parent="RightPanel"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="UpgradesList" type="VBoxContainer" parent="RightPanel/UpgradesScroll"]
+add_theme_constant_override("separation", 8)
+
+[node name="BottomBar" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+anchors_preset = 14
+offset_bottom = -16.0
+offset_left = 16.0
+offset_right = -16.0
+add_theme_constant_override("separation", 16)
+
+[node name="CoinsDisplay" type="HBoxContainer" parent="BottomBar"]
+add_theme_constant_override("separation", 8)
+
+[node name="CoinsIcon" type="TextureRect" parent="BottomBar/CoinsDisplay"]
+texture = ExtResource("currency_coin")
+custom_minimum_size = Vector2(24, 24)
+stretch_mode = 1
+
+[node name="CoinsLabel" type="Label" parent="BottomBar/CoinsDisplay"]
+text = "15,420"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="GoldIcon" type="TextureRect" parent="BottomBar"]
+texture = ExtResource("currency_gold")
+custom_minimum_size = Vector2(24, 24)
+stretch_mode = 1
+
+[node name="GoldLabel" type="Label" parent="BottomBar"]
+text = "240"
+horizontal_alignment = 0
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(0.98, 0.88, 0.2, 1),
+	"font_outline_color": Color(0.1, 0.05, 0.02, 1)
+}
+theme_override_constants = {
+	"outline_size": 2
+}
+
+[node name="Spacer" type="Control" parent="BottomBar"]
+size_flags_horizontal = 3
+
+[node name="BtnSelect" type="Button" parent="BottomBar"]
+text = "SELECT"
+size_flags_horizontal = 1
+custom_minimum_size = Vector2(160, 56)
+theme_override_font_size = 20
+theme_override_colors = {
+	"font_color": Color(1, 1, 1, 1),
+	"font_hover_color": Color(1, 1, 1, 1)
+}
