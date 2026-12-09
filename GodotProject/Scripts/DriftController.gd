@@ -152,8 +152,11 @@ func _load_vehicle_visual(preset: Dictionary) -> void:
 		if _car_model:
 			_car_model.name = "VehicleVisualModel"
 			_body_mesh.add_child(_car_model)
-			_car_model.rotation.y = PI
+			# Don't rotate - GLB should face forward (-Z). Remove PI rotation that made car face backwards.
+			_car_model.rotation.y = 0.0
 			_car_model.position = Vector3(0.0, y_offset, 0.0)
+			# Ensure materials are properly loaded
+			_fix_materials(_car_model)
 			return
 
 	push_error("DriftRush: vehicle GLB could not be loaded; using a visible fallback mesh.")
@@ -166,6 +169,20 @@ func _load_vehicle_visual(preset: Dictionary) -> void:
 	fallback.material_override = fallback_material
 	_car_model = fallback
 	_body_mesh.add_child(_car_model)
+
+func _fix_materials(node: Node3D) -> void:
+	# Ensure GLB materials are properly loaded and not white
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			if child.mesh:
+				for i in range(child.mesh.get_surface_count()):
+					var mat: Material = child.mesh.surface_get_material(i)
+					if mat:
+						# Ensure material is properly configured
+						if mat is StandardMaterial3D:
+							mat.albedo_color = Color(1, 1, 1, 1)  # Ensure full white base for texture
+							mat.use_vertex_colors = false
+			_fix_materials(child)
 
 func _on_vehicle_changed(preset_id: String) -> void:
 	var gc := get_node_or_null("/root/GameController")

@@ -28,6 +28,11 @@ var _auto_gas_btn: Button
 var _slip_footer_label: Label
 
 var _dock_collapsed: bool = false
+
+# Pause menu
+var _pause_overlay: PanelContainer
+var _pause_btn: Button
+var _is_paused: bool = false
 var _crash_flash_timer: float = 0.0
 
 var _drift_scoring: Node
@@ -198,6 +203,17 @@ func _build_ui() -> void:
 	_lap_card.add_child(_lap_value_label)
 	telemetry_row.add_child(_lap_card)
 
+	# Pause button
+	_pause_btn = Button.new()
+	_pause_btn.text = "⏸"
+	_pause_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_pause_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_button(_pause_btn, Color(0.12, 0.16, 0.24), Color(0.25, 0.31, 0.42), Color(0.9, 0.94, 0.98), 8)
+	_pause_btn.add_theme_constant_override("icon_margin", 4)
+	_pause_btn.add_theme_font_size_override("font_size", 20)
+	_pause_btn.pressed.connect(_on_pause_pressed)
+	telemetry_row.add_child(_pause_btn)
+
 	# Banners Row
 	var banner_row := HBoxContainer.new()
 	banner_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -252,6 +268,60 @@ func _build_ui() -> void:
 	crash_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.84))
 	_crash_panel.add_child(crash_lbl)
 	banner_row.add_child(_crash_panel)
+
+	# --- Pause Overlay (hidden by default) ---
+	_pause_overlay = PanelContainer.new()
+	_pause_overlay.name = "PauseOverlay"
+	_pause_overlay.visible = false
+	_pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_overlay.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.0, 0.0, 0.0, 0.85), Color(0.2, 0.3, 0.45, 0.5), 0, 0, 0)
+	)
+	
+	var pause_vbox := VBoxContainer.new()
+	pause_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_vbox.add_theme_constant_override("separation", 20)
+	_pause_overlay.add_child(pause_vbox)
+	
+	var pause_title := Label.new()
+	pause_title.text = "PAUSED"
+	pause_title.add_theme_font_size_override("font_size", 48)
+	pause_title.add_theme_color_override("font_color", Color.WHITE)
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_vbox.add_child(pause_title)
+	
+	var resume_btn := Button.new()
+	resume_btn.text = "RESUME"
+	resume_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	resume_btn.custom_minimum_size = Vector2(240, 60)
+	_style_button(resume_btn, Color(0.04, 0.24, 0.17), Color(0.16, 0.70, 0.45), Color(0.45, 0.95, 0.70), 10)
+	resume_btn.add_theme_font_size_override("font_size", 22)
+	resume_btn.pressed.connect(_on_resume_pressed)
+	pause_vbox.add_child(resume_btn)
+	
+	var pause_restart_btn := Button.new()
+	pause_restart_btn.text = "RESTART"
+	pause_restart_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pause_restart_btn.custom_minimum_size = Vector2(240, 60)
+	_style_button(pause_restart_btn, Color(0.12, 0.16, 0.24), Color(0.25, 0.31, 0.42), Color(0.9, 0.94, 0.98), 8)
+	pause_restart_btn.add_theme_font_size_override("font_size", 20)
+	pause_restart_btn.pressed.connect(_on_restart_btn_pressed)
+	pause_vbox.add_child(pause_restart_btn)
+	
+	var quit_btn := Button.new()
+	quit_btn.text = "QUIT TO MENU"
+	quit_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	quit_btn.custom_minimum_size = Vector2(240, 60)
+	_style_button(quit_btn, Color(0.32, 0.06, 0.06), Color(0.95, 0.28, 0.28), Color(1.0, 0.84, 0.84), 8)
+	quit_btn.add_theme_font_size_override("font_size", 20)
+	quit_btn.pressed.connect(_on_quit_pressed)
+	pause_vbox.add_child(quit_btn)
+	
+	_pause_overlay.add_child(pause_vbox)
+	_pause_overlay.move_child(_pause_overlay, 0)  # Move to top layer
+	outer_vbox.add_child(_pause_overlay)
 
 	# --- SPACER ---
 	var spacer := Control.new()
@@ -534,3 +604,22 @@ func _on_auto_gas_btn_pressed() -> void:
 func _on_restart_btn_pressed() -> void:
 	if _game_controller:
 		_game_controller.request_restart()
+
+func _on_pause_pressed() -> void:
+	_is_paused = not _is_paused
+	_pause_overlay.visible = _is_paused
+	if _is_paused:
+		get_tree().paused = true
+		_pause_btn.text = "▶"
+	else:
+		get_tree().paused = false
+		_pause_btn.text = "⏸"
+
+func _on_resume_pressed() -> void:
+	_on_pause_pressed()
+
+func _on_quit_pressed() -> void:
+	if _game_controller:
+		_game_controller.request_restart()
+	get_tree().paused = false
+	# Could add main menu navigation here
